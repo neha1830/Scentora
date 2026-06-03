@@ -2,19 +2,6 @@
  * Shared TypeScript types
  */
 
-export interface Product {
-  id: number
-  name: string
-  slug: string
-  brand?: string
-  description?: string
-  short_description?: string
-  base_price?: number
-  primary_media?: Media
-  is_featured: boolean
-  is_active: boolean
-}
-
 export interface Media {
   id: number
   url: string
@@ -28,7 +15,30 @@ export interface Category {
   name: string
   slug: string
   description?: string
+  sort_order?: number
   banner_media?: Media
+  subcategories?: Category[]
+}
+
+export interface Product {
+  id: number
+  name: string
+  slug: string
+  brand?: string
+  description?: string
+  short_description?: string
+  base_price?: number
+  concentration?: string
+  gender?: string
+  top_notes?: string
+  heart_notes?: string
+  base_notes?: string
+  longevity?: string
+  sillage?: string
+  primary_media?: Media
+  categories?: Category[]
+  is_featured: boolean
+  is_active: boolean
 }
 
 export interface Testimonial {
@@ -44,4 +54,22 @@ export interface ContentBlock {
   title?: string
   subtitle?: string
   body?: string
+}
+
+export interface Pagination {
+  page: number
+  per_page: number
+  total: number
+  pages: number
+}
+
+export interface PaginatedProducts {
+  products: Product[]
+  pagination: Pagination
+}
+
+export interface CategoryWithProducts {
+  category: Category
+  products: Product[]
+  pagination: Pagination
 }

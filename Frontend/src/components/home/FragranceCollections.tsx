@@ -2,7 +2,9 @@
  * Fragrance collections - categories grid
  */
 
+import { Link } from 'react-router-dom'
 import type { Category } from '../../types'
+import { ROUTES } from '../../config/constants'
 
 interface FragranceCollectionsProps {
   categories: Category[]
@@ -22,9 +24,9 @@ export function FragranceCollections({ categories }: FragranceCollectionsProps) 
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {categories.map((category) => (
-            <a
+            <Link
               key={category.id}
-              href={`/collections/${category.slug}`}
+              to={ROUTES.collection(category.slug)}
               className="group relative aspect-[4/5] overflow-hidden border border-amber-900/20 hover:border-amber-600/40 transition-all duration-500"
             >
               <img
@@ -38,7 +40,7 @@ export function FragranceCollections({ categories }: FragranceCollectionsProps) 
                   {category.name}
                 </h3>
               </div>
-            </a>
+            </Link>
           ))}
         </div>
       </div>

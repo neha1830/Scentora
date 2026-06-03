@@ -12,7 +12,7 @@ interface BrandStoryProps {
 export function BrandStory({
   title = 'Our Story',
   subtitle = 'Crafted with passion since the beginning',
-  body = 'Scentora embodies the essence of luxury perfumery. Each fragrance is a journey through the finest ingredients, blended with artistry and dedication. Inspired by the timeless elegance of Dior, Chanel, and the rich traditions of Arabian perfumery.',
+  body = 'Bzora embodies the essence of luxury perfumery. Each fragrance is a journey through the finest ingredients, blended with artistry and dedication. Inspired by the timeless elegance of Dior, Chanel, and the rich traditions of Arabian perfumery.',
   imageUrl,
 }: BrandStoryProps) {
   return (

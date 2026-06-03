@@ -1,26 +1,48 @@
 /**
- * Home page - luxury perfume landing
+ * Home page - luxury perfume landing, fully API-driven
  */
 
+import { useState, useEffect } from 'react'
 import {
   HeroSection,
   FeaturedPerfumes,
   NewArrivals,
-  FragranceCollections,
+  ScentFamilies,
+  ShopByOccasion,
   BrandStory,
   Testimonials,
   Newsletter,
 } from '../components/home'
-import { mockProducts, mockCategories, mockTestimonials } from '../data/mockData'
 import { useHeroData } from '../hooks/useHeroData'
 import { APP_CONFIG } from '../config/constants'
+import { api } from '../services/api'
+import type { Product, Testimonial } from '../types'
+import { PromoPopup } from '../components/PromoPopup'
 
 export function HomePage() {
   const { data: heroData } = useHeroData()
-  const featuredProducts = mockProducts.filter((p) => p.is_featured)
-  const newArrivals = [...mockProducts].reverse()
+  const [featured, setFeatured] = useState<Product[]>([])
+  const [allProducts, setAllProducts] = useState<Product[]>([])
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([])
 
-  // Always try video proxy - API may return null if block/media check fails
+  useEffect(() => {
+    api.getFeaturedProducts()
+      .then(setFeatured)
+      .catch(console.error)
+  }, [])
+
+  useEffect(() => {
+    api.getProducts({ per_page: 8, sort: 'name' })
+      .then((r) => setAllProducts(r.products))
+      .catch(console.error)
+  }, [])
+
+  useEffect(() => {
+    api.getTestimonials()
+      .then(setTestimonials)
+      .catch(console.error)
+  }, [])
+
   const videoSrc =
     heroData.video_url
       ? heroData.video_url.startsWith('http')
@@ -30,16 +52,18 @@ export function HomePage() {
 
   return (
     <div>
+      <PromoPopup />
       <HeroSection
         videoSrc={videoSrc}
         title={heroData.title}
         subtitle={heroData.subtitle}
       />
-      <FeaturedPerfumes products={featuredProducts} />
-      <NewArrivals products={newArrivals} />
-      <FragranceCollections categories={mockCategories} />
+      <FeaturedPerfumes products={featured} />
+      <NewArrivals products={allProducts} />
+      <ScentFamilies />
+      <ShopByOccasion />
       <BrandStory />
-      <Testimonials testimonials={mockTestimonials} />
+      <Testimonials testimonials={testimonials} />
       <Newsletter />
     </div>
   )

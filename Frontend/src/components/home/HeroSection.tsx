@@ -114,7 +114,7 @@ export function HeroSection({
           {subtitle}
         </p>
         <a
-          href="#collections"
+          href="/shop"
           className="px-10 py-4 border border-amber-400/60 text-amber-100 tracking-widest text-sm uppercase hover:bg-amber-400/20 hover:border-amber-300 transition-all duration-300 animate-fade-in animation-delay-400"
           style={{ textShadow: '0 2px 6px rgba(0,0,0,0.8)' }}
         >
