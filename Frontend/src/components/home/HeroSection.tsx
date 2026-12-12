@@ -3,20 +3,28 @@
  * Uses manual seeking to reverse - works in all browsers
  */
 
-import { useRef, useEffect } from 'react'
+import { useRef, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 interface HeroSectionProps {
   videoSrc?: string
   title?: string
   subtitle?: string
+  cta?: string
 }
 
 export function HeroSection({
   videoSrc = '/hero-video.mp4',
   title = 'Elegance in Every Scent',
   subtitle = 'Discover luxury fragrances crafted for the extraordinary',
+  cta = 'Shop the collection',
 }: HeroSectionProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
+  const [videoReady, setVideoReady] = useState(false)
+
+  useEffect(() => {
+    setVideoReady(false)
+  }, [videoSrc])
 
   useEffect(() => {
     const video = videoRef.current
@@ -80,8 +88,9 @@ export function HeroSection({
   }, [videoSrc])
 
   return (
-    <section className="relative h-screen min-h-[600px] overflow-hidden bg-black">
+    <section className="on-media relative h-screen min-h-[600px] overflow-hidden bg-black">
       <div className="absolute inset-0 z-0">
+        <div className="absolute inset-0 bg-gradient-to-br from-amber-950/50 via-black to-black" />
         {videoSrc ? (
           <video
             ref={videoRef}
@@ -89,37 +98,31 @@ export function HeroSection({
             muted
             playsInline
             preload="auto"
-            className="absolute inset-0 w-full h-full object-cover"
+            onLoadedData={() => setVideoReady(true)}
+            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
+              videoReady ? 'opacity-100' : 'opacity-0'
+            }`}
           >
             <source src={videoSrc} type="video/mp4" />
           </video>
-        ) : (
-          <div className="w-full h-full bg-gradient-to-br from-amber-950/40 via-black to-black" />
-        )}
+        ) : null}
       </div>
       {/* Light overlay */}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/20 to-black/60 z-10 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/10 to-black/45 z-10 pointer-events-none" />
       {/* Text - subtle shadow only, no heavy box - bottle stays visible */}
       <div className="absolute inset-0 z-20 flex flex-col items-center justify-center text-center px-6">
-        <h1
-          className="font-serif text-5xl md:text-7xl lg:text-8xl text-amber-50 tracking-widest mb-4 animate-fade-in"
-          style={{ textShadow: '0 2px 12px rgba(0,0,0,0.9), 0 0 24px rgba(0,0,0,0.6)' }}
-        >
+        <h1 className="font-serif text-5xl md:text-7xl lg:text-8xl text-white tracking-widest mb-4 animate-fade-in drop-shadow-[0_2px_16px_rgba(0,0,0,0.45)]">
           {title}
         </h1>
-        <p
-          className="text-amber-100/95 text-lg md:text-xl tracking-widest max-w-xl mb-12 animate-fade-in animation-delay-200"
-          style={{ textShadow: '0 2px 8px rgba(0,0,0,0.9), 0 0 16px rgba(0,0,0,0.5)' }}
-        >
+        <p className="text-white/90 text-lg md:text-xl tracking-widest max-w-xl mb-12 animate-fade-in animation-delay-200 drop-shadow-[0_2px_12px_rgba(0,0,0,0.4)]">
           {subtitle}
         </p>
-        <a
-          href="/shop"
-          className="px-10 py-4 border border-amber-400/60 text-amber-100 tracking-widest text-sm uppercase hover:bg-amber-400/20 hover:border-amber-300 transition-all duration-300 animate-fade-in animation-delay-400"
-          style={{ textShadow: '0 2px 6px rgba(0,0,0,0.8)' }}
+        <Link
+          to="/shop"
+          className="px-10 py-4 bg-[#f7f3ec] text-stone-900 tracking-[0.22em] text-sm uppercase hover:bg-white transition-all duration-300 animate-fade-in animation-delay-400"
         >
-          Explore
-        </a>
+          {cta}
+        </Link>
       </div>
       {/* Glowing particles */}
       <div className="absolute inset-0 pointer-events-none z-10 opacity-25">

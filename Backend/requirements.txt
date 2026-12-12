@@ -17,3 +17,6 @@ PyJWT==2.12.1
 
 # AWS S3 (for image uploads)
 boto3==1.34.14
+
+# Production server
+gunicorn==21.2.0

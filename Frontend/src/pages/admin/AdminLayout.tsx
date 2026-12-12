@@ -1,15 +1,17 @@
 import { useState } from 'react'
-import { NavLink, Outlet, Navigate, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { ROUTES } from '../../config/constants'
+import { firstAllowedAdminRoute, hasPermission, ROUTE_PERMISSION, type AdminPermission } from '../../config/adminPermissions'
 
-const TOKEN_KEY = 'bzora_token'
+const TOKEN_KEY = 'balvarri_token'
 
-const NAV = [
+const NAV: { to: string; label: string; end: boolean; permission: AdminPermission; icon: React.ReactNode }[] = [
   {
     to: ROUTES.admin,
     label: 'Dashboard',
     end: true,
+    permission: 'dashboard',
     icon: (
       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8}
@@ -18,9 +20,22 @@ const NAV = [
     ),
   },
   {
+    to: ROUTES.adminWebsite,
+    label: 'Website',
+    end: false,
+    permission: 'dashboard',
+    icon: (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8}
+          d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+      </svg>
+    ),
+  },
+  {
     to: ROUTES.adminProducts,
     label: 'Products',
     end: false,
+    permission: 'products',
     icon: (
       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8}
@@ -32,6 +47,7 @@ const NAV = [
     to: ROUTES.adminCategories,
     label: 'Categories',
     end: false,
+    permission: 'categories',
     icon: (
       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8}
@@ -40,9 +56,22 @@ const NAV = [
     ),
   },
   {
+    to: ROUTES.adminUsers,
+    label: 'Users',
+    end: false,
+    permission: 'users',
+    icon: (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8}
+          d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg>
+    ),
+  },
+  {
     to: ROUTES.adminOrders,
     label: 'Orders',
     end: false,
+    permission: 'orders',
     icon: (
       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8}
@@ -53,8 +82,9 @@ const NAV = [
 ]
 
 export default function AdminLayout() {
-  const { user, isLoading, logout } = useAuth()
+  const { user, isLoading, logout, hasAdminAccess: canAccessAdmin } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const hasToken = Boolean(localStorage.getItem(TOKEN_KEY))
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
@@ -67,7 +97,17 @@ export default function AdminLayout() {
   }
 
   if (!user) return <Navigate to={ROUTES.login} state={{ from: ROUTES.admin }} replace />
-  if (!user.is_admin) return <Navigate to={ROUTES.home} replace />
+  if (!canAccessAdmin) return <Navigate to={ROUTES.home} replace />
+
+  const visibleNav = NAV.filter(item => hasPermission(user, item.permission))
+
+  const neededPerm = Object.entries(ROUTE_PERMISSION).find(([route]) =>
+    route === ROUTES.admin ? location.pathname === ROUTES.admin : location.pathname.startsWith(route),
+  )?.[1] as AdminPermission | undefined
+
+  if (neededPerm && !hasPermission(user, neededPerm)) {
+    return <Navigate to={firstAllowedAdminRoute(user)} replace />
+  }
 
   const Sidebar = () => (
     <aside className="w-64 bg-white border-r border-gray-100 flex flex-col flex-shrink-0 shadow-sm">
@@ -75,10 +115,10 @@ export default function AdminLayout() {
       <div className="px-6 py-5 border-b border-gray-100">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 bg-amber-500 rounded-lg flex items-center justify-center">
-            <span className="text-white text-xs font-bold tracking-wide">S</span>
+            <span className="text-white text-xs font-bold tracking-wide">B</span>
           </div>
           <div>
-            <p className="font-semibold text-gray-900 text-sm">Bzora</p>
+            <p className="font-semibold text-gray-900 text-sm">Balvarri</p>
             <p className="text-gray-400 text-xs">Admin Panel</p>
           </div>
         </div>
@@ -89,7 +129,7 @@ export default function AdminLayout() {
         <p className="text-gray-400 text-[10px] font-semibold tracking-widest uppercase px-3 mb-2">
           Main Menu
         </p>
-        {NAV.map(item => (
+        {visibleNav.map(item => (
           <NavLink
             key={item.to}
             to={item.to}
@@ -173,7 +213,7 @@ export default function AdminLayout() {
             </div>
             <div className="hidden sm:block">
               <p className="text-sm font-medium text-gray-700">{user.first_name || user.email.split('@')[0]}</p>
-              <p className="text-xs text-gray-400">Administrator</p>
+              <p className="text-xs text-gray-400">{user.is_admin ? 'Administrator' : 'Staff'}</p>
             </div>
           </div>
         </div>

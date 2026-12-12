@@ -38,7 +38,7 @@ def get_metadata():
     return target_db.metadata
 
 
-SCHEMA_NAME = "scentora"
+SCHEMA_NAME = "bzora"
 
 
 def run_migrations_offline():

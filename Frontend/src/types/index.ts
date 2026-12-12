@@ -20,6 +20,15 @@ export interface Category {
   subcategories?: Category[]
 }
 
+export interface ProductVariant {
+  id?: number
+  size_ml: number
+  actual_price: number
+  selling_price: number
+  discount_percent?: number | null
+  has_discount?: boolean
+}
+
 export interface Product {
   id: number
   name: string
@@ -28,6 +37,7 @@ export interface Product {
   description?: string
   short_description?: string
   base_price?: number
+  variants?: ProductVariant[]
   concentration?: string
   gender?: string
   top_notes?: string

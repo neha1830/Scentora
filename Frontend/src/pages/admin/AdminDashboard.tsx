@@ -69,9 +69,9 @@ const STAT_CARDS = (s: Stats) => [
     text: 'text-orange-600',
   },
   {
-    label: 'Customers',
+    label: 'Users',
     value: s.users,
-    link: '#',
+    link: ROUTES.adminUsers,
     icon: (
       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8}

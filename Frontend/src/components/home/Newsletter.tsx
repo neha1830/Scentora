@@ -5,7 +5,11 @@
 import { useState, type FormEvent } from 'react'
 import { APP_CONFIG } from '../../config/constants'
 
-export function Newsletter() {
+export function Newsletter({
+  title = 'Stay in Touch',
+  subtitle = 'Join us for exclusive offers and new arrivals',
+  button = 'Subscribe',
+}: { title?: string; subtitle?: string; button?: string }) {
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [errorMsg, setErrorMsg] = useState('')
@@ -35,19 +39,19 @@ export function Newsletter() {
   }
 
   return (
-    <section className="py-24 px-6 bg-gradient-to-b from-amber-950/20 to-black">
+    <section className="py-24 px-6 lux-section-alt">
       <div className="max-w-2xl mx-auto text-center">
-        <h2 className="font-serif text-4xl md:text-5xl text-amber-100 tracking-widest mb-4">
-          Stay in Touch
+        <h2 className="font-serif text-4xl md:text-5xl text-amber-50 tracking-widest mb-4">
+          {title}
         </h2>
-        <p className="text-amber-200/70 tracking-widest text-sm mb-12">
-          Join us for exclusive offers and new arrivals
+        <p className="text-amber-200/85 tracking-widest text-sm mb-12">
+          {subtitle}
         </p>
 
         {status === 'success' ? (
           <div className="py-8">
             <p className="text-amber-400 tracking-widest text-lg font-serif">Thank you.</p>
-            <p className="text-amber-200/50 text-sm mt-2 tracking-widest">You are now part of the Bzora circle.</p>
+            <p className="text-amber-200/80 text-sm mt-2 tracking-widest">You are now part of the {APP_CONFIG.name} circle.</p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -58,14 +62,14 @@ export function Newsletter() {
               placeholder="Your email"
               required
               disabled={status === 'loading'}
-              className="px-6 py-4 bg-black/50 border border-amber-900/40 text-amber-100 placeholder-amber-500/50 focus:outline-none focus:border-amber-500/60 transition-colors min-w-[280px] disabled:opacity-50"
+              className="px-6 py-4 bg-white border border-stone-300 text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-stone-900 transition-colors min-w-[280px] disabled:opacity-50"
             />
             <button
               type="submit"
               disabled={status === 'loading'}
-              className="px-10 py-4 bg-amber-600/20 border border-amber-500/60 text-amber-100 tracking-widest text-sm uppercase hover:bg-amber-500/30 transition-all duration-300 disabled:opacity-50"
+              className="px-10 py-4 bg-stone-900 text-white tracking-widest text-sm uppercase hover:bg-stone-800 transition-all duration-300 disabled:opacity-50"
             >
-              {status === 'loading' ? '...' : 'Subscribe'}
+              {status === 'loading' ? '...' : button}
             </button>
           </form>
         )}

@@ -30,7 +30,7 @@ const FALLBACK_STYLE = {
   icon: '◆',
 }
 
-export function ScentFamilies() {
+export function ScentFamilies({ eyebrow = 'Discover Your Signature', title = 'Shop by Scent Family' }: { eyebrow?: string; title?: string }) {
   const [families, setFamilies] = useState<ScentFamily[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -47,12 +47,12 @@ export function ScentFamilies() {
   if (!loading && families.length === 0) return null
 
   return (
-    <section className="py-24 px-6 bg-neutral-950">
+    <section className="py-24 px-6 lux-section">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-16">
-          <p className="text-amber-500/70 text-xs tracking-[0.4em] uppercase mb-3">Discover Your Signature</p>
-          <h2 className="font-serif text-4xl md:text-5xl text-amber-100 tracking-widest mb-4">
-            Shop by Scent Family
+          <p className="text-amber-400/90 text-xs tracking-[0.4em] uppercase mb-3">{eyebrow}</p>
+          <h2 className="font-serif text-4xl md:text-5xl text-amber-50 tracking-widest mb-4">
+            {title}
           </h2>
           <div className="w-12 h-px bg-amber-500/40 mx-auto" />
         </div>
@@ -71,19 +71,19 @@ export function ScentFamilies() {
                 <Link
                   key={family.id}
                   to={`/shop?scent=${family.slug}`}
-                  className={`group relative overflow-hidden border ${style.border} transition-all duration-500 aspect-[3/4] flex flex-col justify-end`}
+                  className={`on-media group relative overflow-hidden border ${style.border} transition-all duration-500 aspect-[3/4] flex flex-col justify-end`}
                 >
                   {/* Banner image if available */}
                   {family.banner_media?.url && (
                     <img
                       src={family.banner_media.url}
                       alt={family.name}
-                      className="absolute inset-0 w-full h-full object-cover opacity-40 group-hover:opacity-60 transition-opacity duration-500"
+                      className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity duration-500"
                     />
                   )}
 
-                  {/* Gradient */}
-                  <div className={`absolute inset-0 bg-gradient-to-t ${style.gradient} opacity-90 group-hover:opacity-100 transition-opacity duration-500`} />
+                  {/* Gradient — lighter so banner images stay visible */}
+                  <div className={`absolute inset-0 bg-gradient-to-t ${style.gradient} opacity-65 group-hover:opacity-75 transition-opacity duration-500`} />
 
                   {/* Decorative icon */}
                   <div className="absolute top-5 left-0 right-0 flex justify-center">
@@ -97,11 +97,11 @@ export function ScentFamilies() {
 
                   {/* Text */}
                   <div className="relative z-10 p-4">
-                    <h3 className="font-serif text-lg text-amber-100 tracking-wider leading-tight">
+                    <h3 className="font-serif text-lg text-white tracking-wider leading-tight">
                       {family.name}
                     </h3>
                     {family.description && (
-                      <p className="text-amber-200/50 text-[11px] tracking-wide mt-1 leading-tight group-hover:text-amber-200/70 transition-colors duration-300">
+                      <p className="text-amber-100/80 text-[11px] tracking-wide mt-1 leading-tight group-hover:text-amber-50 transition-colors duration-300">
                         {family.description}
                       </p>
                     )}

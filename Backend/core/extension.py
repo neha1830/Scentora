@@ -5,8 +5,8 @@ from sqlalchemy import MetaData
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 
-# All tables go in the scentora schema
-metadata = MetaData(schema="scentora")
+# All tables go in the bzora schema
+metadata = MetaData(schema="bzora")
 db = SQLAlchemy(metadata=metadata)
 migrate = Migrate()
 

@@ -18,6 +18,8 @@ const STYLE_MAP: Record<string, { accent: string; border: string; badge?: string
   wedding:          { accent: 'text-rose-300',   border: 'border-rose-900/30 hover:border-rose-600/40',   badge: 'Most Gifted' },
   'daily-wear':     { accent: 'text-amber-300',  border: 'border-amber-900/30 hover:border-amber-600/40'  },
   office:           { accent: 'text-blue-300',   border: 'border-blue-900/30 hover:border-blue-600/40'    },
+  'date-night':     { accent: 'text-purple-300', border: 'border-purple-900/30 hover:border-purple-600/40' },
+  party:            { accent: 'text-amber-200',  border: 'border-amber-700/40 hover:border-amber-500/50', badge: 'New' },
   evening:          { accent: 'text-purple-300', border: 'border-purple-900/30 hover:border-purple-600/40', badge: 'Best Seller' },
   'gift-sets-occasion': { accent: 'text-amber-300', border: 'border-amber-900/30 hover:border-amber-500/40', badge: 'New' },
 }
@@ -29,7 +31,7 @@ function isWide(index: number, total: number) {
   return index === 0 || index === total - 1
 }
 
-export function ShopByOccasion() {
+export function ShopByOccasion({ eyebrow = 'Find Your Moment', title = 'Shop by Occasion' }: { eyebrow?: string; title?: string }) {
   const [occasions, setOccasions] = useState<Occasion[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -46,12 +48,12 @@ export function ShopByOccasion() {
   if (!loading && occasions.length === 0) return null
 
   return (
-    <section className="py-24 px-6 bg-black">
+    <section className="py-24 px-6 lux-section-alt">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-16">
-          <p className="text-amber-500/70 text-xs tracking-[0.4em] uppercase mb-3">Find Your Moment</p>
-          <h2 className="font-serif text-4xl md:text-5xl text-amber-100 tracking-widest mb-4">
-            Shop by Occasion
+          <p className="text-amber-400/90 text-xs tracking-[0.4em] uppercase mb-3">{eyebrow}</p>
+          <h2 className="font-serif text-4xl md:text-5xl text-amber-50 tracking-widest mb-4">
+            {title}
           </h2>
           <div className="w-12 h-px bg-amber-500/40 mx-auto" />
         </div>
@@ -66,7 +68,7 @@ export function ShopByOccasion() {
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
             {occasions.map((occ, idx) => {
               const style = STYLE_MAP[occ.slug] ?? FALLBACK_STYLE
               const wide = isWide(idx, occasions.length)
@@ -77,19 +79,19 @@ export function ShopByOccasion() {
                 <Link
                   key={occ.id}
                   to={`/shop?occasion=${occ.slug}`}
-                  className={`group relative overflow-hidden border ${style.border} transition-all duration-500 ${
-                    wide ? 'lg:col-span-2' : ''
-                  } ${wide ? 'aspect-[16/7]' : 'aspect-[4/5]'}`}
+                  className={`on-media group relative overflow-hidden border ${style.border} transition-all duration-500 aspect-[4/5] ${
+                    wide ? 'lg:col-span-2 lg:aspect-auto lg:h-full lg:min-h-full' : ''
+                  }`}
                 >
                   {/* Background image */}
                   <img
                     src={occ.banner_media?.url || placeholderBg}
                     alt={occ.name}
-                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-50 group-hover:opacity-70"
+                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-75 group-hover:opacity-90"
                   />
 
-                  {/* Gradient overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+                  {/* Gradient overlay — lighter so images & gold tones show through */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
 
                   {/* Badge */}
                   {style.badge && (
@@ -108,7 +110,7 @@ export function ShopByOccasion() {
                       {occ.name}
                     </h3>
                     {occ.description && (
-                      <p className="text-amber-100/50 text-xs tracking-widest group-hover:text-amber-100/70 transition-colors duration-300 leading-relaxed">
+                      <p className="text-amber-50/85 text-xs tracking-widest group-hover:text-amber-50 transition-colors duration-300 leading-relaxed">
                         {occ.description}
                       </p>
                     )}

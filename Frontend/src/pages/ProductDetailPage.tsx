@@ -2,10 +2,11 @@
  * Product detail page — notes pyramid, details, gallery
  */
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../services/api'
 import { ROUTES } from '../config/constants'
+import { displayDiscountPercent } from '../config/productSizes'
 import { formatPrice } from '../utils/helpers'
 import type { Product } from '../types'
 import { useCart } from '../contexts/CartContext'
@@ -16,12 +17,14 @@ export function ProductDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [wishlisted, setWishlisted] = useState(false)
+  const [selectedSizeMl, setSelectedSizeMl] = useState<number | null>(null)
   const { addItem } = useCart()
 
   useEffect(() => {
     if (!slug) return
     setLoading(true)
     setError(false)
+    setSelectedSizeMl(null)
     api
       .getProduct(slug)
       .then(setProduct)
@@ -29,11 +32,23 @@ export function ProductDetailPage() {
       .finally(() => setLoading(false))
   }, [slug])
 
+  const selectedVariant = useMemo(() => {
+    if (!product?.variants?.length) return null
+    const match = product.variants.find(v => v.size_ml === selectedSizeMl)
+    return match ?? product.variants[0]
+  }, [product, selectedSizeMl])
+
+  useEffect(() => {
+    if (product?.variants?.length && selectedSizeMl == null) {
+      setSelectedSizeMl(product.variants[0].size_ml)
+    }
+  }, [product, selectedSizeMl])
+
   if (loading) return <ProductDetailSkeleton />
 
   if (error || !product) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center text-center px-6">
+      <div className="min-h-screen bg-lux-bg flex items-center justify-center text-center px-6">
         <div>
           <p className="text-amber-500/60 text-xs tracking-widest uppercase mb-4">404</p>
           <h1 className="font-serif text-4xl text-amber-100 mb-6">Fragrance Not Found</h1>
@@ -55,7 +70,7 @@ export function ProductDetailPage() {
   const hasNotes = topNotes.length > 0 || heartNotes.length > 0 || baseNotes.length > 0
 
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen bg-lux-bg pt-[72px]">
       {/* Breadcrumb */}
       <div className="max-w-7xl mx-auto px-6 py-6">
         <nav className="flex items-center gap-2 text-xs tracking-widest uppercase text-amber-500/60">
@@ -119,12 +134,52 @@ export function ProductDetailPage() {
               {product.sillage && <Tag label={`Sillage: ${product.sillage}`} />}
             </div>
 
-            {/* Price */}
-            {product.base_price != null && (
+            {/* Size & price */}
+            {product.variants && product.variants.length > 0 ? (
+              <div className="mb-6">
+                <p className="text-xs tracking-[0.3em] uppercase text-amber-500/70 mb-3">Select Size</p>
+                <div className="flex flex-wrap gap-2 mb-4">
+                  {product.variants.map(v => (
+                    <button
+                      key={v.size_ml}
+                      type="button"
+                      onClick={() => setSelectedSizeMl(v.size_ml)}
+                      className={`px-4 py-2 border text-sm tracking-widest transition-all ${
+                        selectedVariant?.size_ml === v.size_ml
+                          ? 'border-amber-400/70 text-amber-100 bg-amber-500/15'
+                          : 'border-amber-900/40 text-amber-400/70 hover:border-amber-600/50'
+                      }`}
+                    >
+                      {v.size_ml} ml
+                    </button>
+                  ))}
+                </div>
+                {selectedVariant && (() => {
+                  const discountPct = displayDiscountPercent(selectedVariant)
+                  return (
+                    <div className="flex items-baseline flex-wrap gap-x-3 gap-y-1">
+                      <p className="text-2xl text-amber-300 tracking-widest">
+                        {formatPrice(selectedVariant.selling_price)}
+                      </p>
+                      {selectedVariant.has_discount && (
+                        <p className="text-lg text-amber-500/50 line-through tracking-widest">
+                          {formatPrice(selectedVariant.actual_price)}
+                        </p>
+                      )}
+                      {discountPct != null && discountPct > 0 && (
+                        <span className="text-sm font-medium text-emerald-400/90 tracking-widest">
+                          {discountPct}% OFF
+                        </span>
+                      )}
+                    </div>
+                  )
+                })()}
+              </div>
+            ) : product.base_price != null ? (
               <p className="text-2xl text-amber-300 tracking-widest mb-6">
                 {formatPrice(product.base_price)}
               </p>
-            )}
+            ) : null}
 
             {/* Short description */}
             {product.short_description && (
@@ -136,15 +191,32 @@ export function ProductDetailPage() {
             {/* Actions */}
             <div className="flex gap-4 mb-12">
               <button
-                onClick={() => product && addItem({
-                  id: product.id,
-                  slug: product.slug,
-                  name: product.name,
-                  brand: product.brand ?? null,
-                  price: product.base_price ?? 0,
-                  imageUrl: product.primary_media?.url ?? null,
-                })}
-                className="flex-1 py-4 bg-amber-600/20 border border-amber-500/60 text-amber-100 tracking-widest text-sm uppercase hover:bg-amber-500/30 transition-all duration-300"
+                onClick={() => {
+                  if (!product) return
+                  if (selectedVariant) {
+                    addItem({
+                      id: product.id,
+                      sizeMl: selectedVariant.size_ml,
+                      slug: product.slug,
+                      name: product.name,
+                      brand: product.brand ?? null,
+                      price: selectedVariant.selling_price,
+                      imageUrl: product.primary_media?.url ?? null,
+                    })
+                    return
+                  }
+                  addItem({
+                    id: product.id,
+                    sizeMl: null,
+                    slug: product.slug,
+                    name: product.name,
+                    brand: product.brand ?? null,
+                    price: product.base_price ?? 0,
+                    imageUrl: product.primary_media?.url ?? null,
+                  })
+                }}
+                disabled={product.variants?.length ? !selectedVariant : false}
+                className="flex-1 py-4 bg-stone-900 text-white tracking-widest text-sm uppercase hover:bg-stone-800 transition-all duration-300"
               >
                 Add to Cart
               </button>
@@ -255,7 +327,7 @@ function NoteRow({ tier, notes, accent, width }: {
 
 function ProductDetailSkeleton() {
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen bg-lux-bg pt-[72px]">
       <div className="max-w-7xl mx-auto px-6 py-16">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
           <div className="aspect-[3/4] bg-amber-950/20 animate-pulse border border-amber-900/10" />

@@ -1,4 +1,6 @@
-import { createBrowserRouter, RouterProvider } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
+import { createBrowserRouter, RouterProvider, Outlet } from 'react-router-dom'
+import { ScrollToTop } from '../components/ScrollToTop'
 import { MainLayout } from '../components/layout/MainLayout'
 import { HomePage } from '../pages/HomePage'
 import { CollectionDetailPage } from '../pages/CollectionDetailPage'
@@ -11,24 +13,51 @@ import AccountPage from '../pages/AccountPage'
 import CheckoutPage from '../pages/CheckoutPage'
 import OrderConfirmationPage from '../pages/OrderConfirmationPage'
 import AdminLayout from '../pages/admin/AdminLayout'
-import AdminDashboard from '../pages/admin/AdminDashboard'
-import AdminProductsPage from '../pages/admin/AdminProductsPage'
-import AdminCategoriesPage from '../pages/admin/AdminCategoriesPage'
-import AdminOrdersPage from '../pages/admin/AdminOrdersPage'
+
+const AdminDashboard = lazy(() => import('../pages/admin/AdminDashboard'))
+const AdminProductsPage = lazy(() => import('../pages/admin/AdminProductsPage'))
+const AdminCategoriesPage = lazy(() => import('../pages/admin/AdminCategoriesPage'))
+const AdminOrdersPage = lazy(() => import('../pages/admin/AdminOrdersPage'))
+const AdminUsersPage = lazy(() => import('../pages/admin/AdminUsersPage'))
+const AdminWebsitePage = lazy(() => import('../pages/admin/AdminWebsitePage'))
+
+function AdminFallback() {
+  return (
+    <div className="flex items-center justify-center py-24">
+      <div className="w-8 h-8 border-2 border-gray-200 border-t-amber-500 rounded-full animate-spin" />
+    </div>
+  )
+}
+
+function RootLayout() {
+  return (
+    <>
+      <ScrollToTop />
+      <Outlet />
+    </>
+  )
+}
 
 const router = createBrowserRouter([
-  // Admin - standalone layout (no header/footer)
+  {
+    element: <RootLayout />,
+    children: [
   {
     path: '/admin',
     element: <AdminLayout />,
     children: [
-      { index: true, element: <AdminDashboard /> },
-      { path: 'products', element: <AdminProductsPage /> },
-      { path: 'categories', element: <AdminCategoriesPage /> },
-      { path: 'orders', element: <AdminOrdersPage /> },
+      { index: true, element: <Suspense fallback={<AdminFallback />}><AdminDashboard /></Suspense> },
+      { path: 'products', element: <Suspense fallback={<AdminFallback />}><AdminProductsPage /></Suspense> },
+      { path: 'categories', element: <Suspense fallback={<AdminFallback />}><AdminCategoriesPage /></Suspense> },
+      { path: 'orders', element: <Suspense fallback={<AdminFallback />}><AdminOrdersPage /></Suspense> },
+      { path: 'users', element: <Suspense fallback={<AdminFallback />}><AdminUsersPage /></Suspense> },
+      { path: 'website', element: <Suspense fallback={<AdminFallback />}><AdminWebsitePage /></Suspense> },
     ],
   },
-  // Main site
+  {
+    path: '/checkout',
+    element: <CheckoutPage />,
+  },
   {
     path: '/',
     element: <MainLayout />,
@@ -39,13 +68,15 @@ const router = createBrowserRouter([
       { path: 'bath-body-care', element: <CollectionDetailPage /> },
       { path: 'miniatures', element: <CollectionDetailPage /> },
       { path: 'shop', element: <ShopPage /> },
+      { path: 'gift-sets', element: <CollectionDetailPage /> },
       { path: 'product/:slug', element: <ProductDetailPage /> },
       { path: 'login', element: <LoginPage /> },
       { path: 'signup', element: <SignupPage /> },
       { path: 'account', element: <AccountPage /> },
-      { path: 'checkout', element: <CheckoutPage /> },
       { path: 'order-confirmation/:id', element: <OrderConfirmationPage /> },
       { path: '*', element: <NotFoundPage /> },
+    ],
+  },
     ],
   },
 ])

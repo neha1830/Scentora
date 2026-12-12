@@ -2,7 +2,13 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import { ROUTES } from '../config/constants'
+import { ROUTES, APP_CONFIG } from '../config/constants'
+import { firstAllowedAdminRoute } from '../config/adminPermissions'
+
+const inputClass =
+  'w-full bg-white border border-stone-300 text-stone-900 px-4 py-3 text-sm tracking-wide placeholder:text-stone-400 focus:outline-none focus:border-stone-900 focus:ring-1 focus:ring-stone-900/10 transition-colors'
+
+const labelClass = 'block text-stone-500 text-xs tracking-[0.15em] uppercase mb-2'
 
 export default function LoginPage() {
   const { login } = useAuth()
@@ -21,9 +27,8 @@ export default function LoginPage() {
     setLoading(true)
     try {
       const loggedInUser = await login(email, password)
-      // Redirect admins straight to admin panel
-      if (loggedInUser.is_admin) {
-        navigate(ROUTES.admin, { replace: true })
+      if (loggedInUser.has_admin_access) {
+        navigate(firstAllowedAdminRoute(loggedInUser), { replace: true })
       } else {
         navigate(from, { replace: true })
       }
@@ -35,66 +40,69 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-black flex items-center justify-center px-4">
+    <div className="min-h-screen bg-lux-bg pt-28 pb-12 px-4 flex flex-col items-center">
       <div className="w-full max-w-md">
-        {/* Logo */}
-        <div className="text-center mb-10">
+        <div className="text-center mb-8">
           <Link to={ROUTES.home}>
-            <span className="font-serif text-3xl tracking-[0.25em] text-amber-100">BZORA</span>
+            <span className="font-serif text-3xl tracking-[0.25em] text-stone-950 uppercase">{APP_CONFIG.name}</span>
           </Link>
-          <p className="text-amber-400/60 text-xs tracking-widest mt-1 uppercase">Luxury Fragrances</p>
+          <p className="text-stone-500 text-xs tracking-widest mt-2 uppercase">{APP_CONFIG.tagline}</p>
         </div>
 
-        <div className="border border-amber-400/20 bg-black/50 backdrop-blur-sm p-8">
-          <h1 className="font-serif text-2xl text-amber-100 tracking-wider mb-2 text-center">Welcome Back</h1>
-          <p className="text-amber-400/50 text-sm text-center mb-8 tracking-wide">Sign in to your account</p>
+        <div className="bg-white border border-stone-200 p-8 shadow-xl shadow-stone-900/5">
+          <h1 className="font-serif text-2xl text-stone-950 tracking-wider mb-2 text-center">Welcome Back</h1>
+          <p className="text-stone-600 text-sm text-center mb-8 tracking-wide">Sign in to your account</p>
 
           {error && (
-            <div className="mb-6 p-3 border border-red-500/40 bg-red-500/10 text-red-400 text-sm text-center tracking-wide">
+            <div className="mb-6 p-3 border border-red-200 bg-red-50 text-red-700 text-sm text-center tracking-wide">
               {error}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-amber-400/70 text-xs tracking-[0.15em] uppercase mb-2">Email</label>
+              <label className={labelClass}>Email</label>
               <input
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 required
                 placeholder="your@email.com"
-                className="w-full bg-transparent border border-amber-400/30 text-amber-100 px-4 py-3 text-sm tracking-wide placeholder:text-amber-400/20 focus:outline-none focus:border-amber-400/70 transition-colors"
+                className={inputClass}
               />
             </div>
 
             <div>
-              <label className="block text-amber-400/70 text-xs tracking-[0.15em] uppercase mb-2">Password</label>
+              <label className={labelClass}>Password</label>
               <input
                 type="password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 required
                 placeholder="••••••••"
-                className="w-full bg-transparent border border-amber-400/30 text-amber-100 px-4 py-3 text-sm tracking-wide placeholder:text-amber-400/20 focus:outline-none focus:border-amber-400/70 transition-colors"
+                className={inputClass}
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-4 bg-amber-400/10 border border-amber-400/50 text-amber-100 tracking-[0.2em] text-sm uppercase hover:bg-amber-400/20 hover:border-amber-400 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed mt-2"
+              className="w-full py-4 bg-stone-900 text-white tracking-[0.2em] text-sm uppercase hover:bg-stone-800 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed mt-2"
             >
               {loading ? 'Signing In…' : 'Sign In'}
             </button>
           </form>
 
-          <p className="text-center text-amber-400/40 text-sm mt-6">
-            Don't have an account?{' '}
-            <Link to={ROUTES.signup} state={{ from }} className="text-amber-400 hover:text-amber-300 transition-colors">
-              Create one
+          <div className="mt-8 pt-6 border-t border-stone-200 text-center">
+            <p className="text-stone-800 text-sm mb-3">New customer?</p>
+            <Link
+              to={ROUTES.signup}
+              state={{ from }}
+              className="inline-block w-full py-3.5 border border-stone-900 text-stone-950 text-center text-sm tracking-[0.2em] uppercase hover:bg-stone-900 hover:text-white transition-colors"
+            >
+              Create account
             </Link>
-          </p>
+          </div>
         </div>
       </div>
     </div>

@@ -5,7 +5,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../services/api'
-import { ROUTES } from '../config/constants'
+import { ROUTES, APP_CONFIG } from '../config/constants'
 import type { Category } from '../types'
 
 export function CollectionsPage() {
@@ -20,11 +20,11 @@ export function CollectionsPage() {
   }, [])
 
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen bg-lux-bg">
       {/* Page header */}
       <div className="relative py-28 px-6 text-center border-b border-amber-900/20">
         <div className="absolute inset-0 bg-gradient-to-b from-amber-950/10 to-transparent pointer-events-none" />
-        <p className="text-amber-500 text-xs tracking-[0.3em] uppercase mb-4">Bzora</p>
+        <p className="text-amber-500 text-xs tracking-[0.3em] uppercase mb-4">{APP_CONFIG.name}</p>
         <h1
           className="font-serif text-5xl md:text-7xl text-amber-50 tracking-widest mb-6"
           style={{ textShadow: '0 0 40px rgba(180,120,40,0.2)' }}

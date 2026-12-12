@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { getToken } from '../../contexts/AuthContext'
 import { APP_CONFIG } from '../../config/constants'
 
@@ -23,10 +24,11 @@ const STATUS_STYLES: Record<string, string> = {
 }
 
 export default function AdminOrdersPage() {
+  const [searchParams] = useSearchParams()
   const [orders, setOrders] = useState<AdminOrder[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
-  const [statusFilter, setStatusFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState(() => searchParams.get('status') || '')
   const [loading, setLoading] = useState(true)
   const [updating, setUpdating] = useState<number | null>(null)
 
@@ -51,13 +53,16 @@ export default function AdminOrdersPage() {
 
   const updateStatus = async (id: number, status: string) => {
     setUpdating(id)
-    await fetch(`${APP_CONFIG.backendUrl}/api/admin/orders/${id}`, {
-      method: 'PATCH',
-      headers: authHeaders(),
-      body: JSON.stringify({ status }),
-    })
-    setUpdating(null)
-    fetchOrders()
+    setOrders(prev => prev.map(o => o.id === id ? { ...o, status } : o))
+    try {
+      await fetch(`${APP_CONFIG.backendUrl}/api/admin/orders/${id}`, {
+        method: 'PATCH',
+        headers: authHeaders(),
+        body: JSON.stringify({ status }),
+      })
+    } finally {
+      setUpdating(null)
+    }
   }
 
   const pages = Math.max(1, Math.ceil(total / PER))

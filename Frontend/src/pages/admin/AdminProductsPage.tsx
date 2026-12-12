@@ -1,7 +1,17 @@
 import { useEffect, useState, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import type { FormEvent } from 'react'
 import { getToken } from '../../contexts/AuthContext'
 import { APP_CONFIG } from '../../config/constants'
+import {
+  applyVariantPricingUpdate,
+  emptyVariantRows,
+  resolveSellingPrice,
+  variantRowsFromApi,
+  variantRowsToPayload,
+  type AdminProductVariant,
+  type VariantFormRow,
+} from '../../config/productSizes'
 import { ImageUploader } from '../../components/admin/ImageUploader'
 
 interface AdminProduct {
@@ -23,6 +33,7 @@ interface AdminProduct {
   is_active: boolean
   primary_media_url: string | null
   category_ids: number[]
+  variants?: AdminProductVariant[]
 }
 
 interface AdminCategory { id: number; name: string }
@@ -63,16 +74,135 @@ function TextareaField({ label, value, onChange }: {
   )
 }
 
+function VariantPricingTable({
+  rows,
+  onChange,
+}: {
+  rows: VariantFormRow[]
+  onChange: (rows: VariantFormRow[]) => void
+}) {
+  const updateRow = (
+    sizeMl: number,
+    patch: Partial<VariantFormRow>,
+    source?: 'actual' | 'selling' | 'discount',
+  ) => {
+    onChange(rows.map(r => {
+      if (r.size_ml !== sizeMl) return r
+      return source ? applyVariantPricingUpdate(r, patch, source) : { ...r, ...patch }
+    }))
+  }
+
+  const inputClass =
+    'w-full border border-gray-200 rounded px-2 py-1.5 text-sm text-gray-900 bg-white placeholder:text-gray-400 disabled:bg-gray-100 disabled:text-gray-400 focus:outline-none focus:ring-1 focus:ring-amber-400/40'
+
+  return (
+    <div>
+      <label className="block text-sm font-medium text-gray-700 mb-1.5">
+        Sizes &amp; Pricing *
+      </label>
+      <p className="text-xs text-gray-500 mb-3">
+        Enable each size you sell. Enter actual price, then selling price or discount % — the other fills automatically.
+        If both are empty, actual price is used.
+      </p>
+      <div className="border border-gray-200 rounded-lg overflow-x-auto">
+        <table className="w-full min-w-[640px] table-fixed text-sm">
+          <colgroup>
+            <col className="w-[4.5rem]" />
+            <col className="w-[2.75rem]" />
+            <col className="w-[22%]" />
+            <col className="w-[22%]" />
+            <col className="w-[22%]" />
+            <col className="w-[5.5rem]" />
+          </colgroup>
+          <thead>
+            <tr className="bg-gray-50 border-b border-gray-200">
+              <th className="text-left pl-3 pr-1 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Size</th>
+              <th className="text-center px-1 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">On</th>
+              <th className="text-left px-2 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Actual (₹)</th>
+              <th className="text-left px-2 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Selling (₹)</th>
+              <th className="text-left px-2 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Discount %</th>
+              <th className="text-right pl-2 pr-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Final</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100">
+            {rows.map(row => {
+              const finalPrice = row.enabled && row.actual_price.trim()
+                ? resolveSellingPrice(Number(row.actual_price), row.selling_price, row.discount_percent)
+                : null
+              return (
+                <tr key={row.size_ml} className={row.enabled ? 'bg-white' : 'bg-gray-50/50'}>
+                  <td className="pl-3 pr-1 py-2 font-medium text-gray-800 whitespace-nowrap">{row.size_ml} ml</td>
+                  <td className="px-1 py-2 text-center">
+                    <input
+                      type="checkbox"
+                      checked={row.enabled}
+                      onChange={e => updateRow(row.size_ml, { enabled: e.target.checked })}
+                      className="w-4 h-4 accent-amber-500"
+                    />
+                  </td>
+                  <td className="px-2 py-2">
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      disabled={!row.enabled}
+                      value={row.actual_price}
+                      onChange={e => updateRow(row.size_ml, { actual_price: e.target.value }, 'actual')}
+                      placeholder="0"
+                      className={inputClass}
+                    />
+                  </td>
+                  <td className="px-2 py-2">
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      disabled={!row.enabled}
+                      value={row.selling_price}
+                      onChange={e => updateRow(row.size_ml, { selling_price: e.target.value }, 'selling')}
+                      placeholder="Optional"
+                      className={inputClass}
+                    />
+                  </td>
+                  <td className="px-2 py-2">
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="1"
+                      disabled={!row.enabled}
+                      value={row.discount_percent}
+                      onChange={e => updateRow(row.size_ml, { discount_percent: e.target.value }, 'discount')}
+                      placeholder="Optional"
+                      className={inputClass}
+                    />
+                  </td>
+                  <td className="pl-2 pr-4 py-2 text-gray-700 font-medium whitespace-nowrap text-right">
+                    {finalPrice != null ? `₹${finalPrice.toLocaleString('en-IN')}` : '—'}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
 export default function AdminProductsPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
   const [products, setProducts] = useState<AdminProduct[]>([])
   const [categories, setCategories] = useState<AdminCategory[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<AdminProduct | null>(null)
   const [form, setForm] = useState<Omit<AdminProduct, 'id'>>(EMPTY)
+  const [variantRows, setVariantRows] = useState<VariantFormRow[]>(emptyVariantRows())
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
 
@@ -83,7 +213,7 @@ export default function AdminProductsPage() {
     setLoading(true)
     try {
       const params = new URLSearchParams({ page: String(page), per_page: String(PER) })
-      if (search) params.set('q', search)
+      if (debouncedSearch) params.set('q', debouncedSearch)
       const res = await fetch(`${APP_CONFIG.backendUrl}/api/admin/products?${params}`, {
         headers: authHeaders(),
       })
@@ -93,9 +223,26 @@ export default function AdminProductsPage() {
     } finally {
       setLoading(false)
     }
-  }, [page, search])
+  }, [page, debouncedSearch])
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 400)
+    return () => clearTimeout(t)
+  }, [search])
 
   useEffect(() => { fetchProducts() }, [fetchProducts])
+
+  useEffect(() => {
+    if (searchParams.get('action') !== 'new') return
+    setEditing(null)
+    setForm(EMPTY)
+    setVariantRows(emptyVariantRows())
+    setFormError('')
+    setShowForm(true)
+    const next = new URLSearchParams(searchParams)
+    next.delete('action')
+    setSearchParams(next, { replace: true })
+  }, [searchParams, setSearchParams])
 
   useEffect(() => {
     fetch(`${APP_CONFIG.backendUrl}/api/admin/categories`, {
@@ -105,8 +252,20 @@ export default function AdminProductsPage() {
       .then(setCategories)
   }, [])
 
-  const openNew = () => { setEditing(null); setForm(EMPTY); setFormError(''); setShowForm(true) }
-  const openEdit = (p: AdminProduct) => { setEditing(p); setForm({ ...p }); setFormError(''); setShowForm(true) }
+  const openNew = () => {
+    setEditing(null)
+    setForm(EMPTY)
+    setVariantRows(emptyVariantRows())
+    setFormError('')
+    setShowForm(true)
+  }
+  const openEdit = (p: AdminProduct) => {
+    setEditing(p)
+    setForm({ ...p })
+    setVariantRows(variantRowsFromApi(p.variants))
+    setFormError('')
+    setShowForm(true)
+  }
 
   const setF = (field: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const val = e.target.type === 'checkbox' ? (e.target as HTMLInputElement).checked : e.target.value
@@ -129,6 +288,13 @@ export default function AdminProductsPage() {
   const handleSave = async (e: FormEvent) => {
     e.preventDefault()
     setFormError('')
+
+    const variants = variantRowsToPayload(variantRows)
+    if (!variants.length) {
+      setFormError('Enable at least one size with an actual price.')
+      return
+    }
+
     setSaving(true)
     try {
       const url = editing
@@ -137,7 +303,7 @@ export default function AdminProductsPage() {
       const res = await fetch(url, {
         method: editing ? 'PUT' : 'POST',
         headers: authHeaders(),
-        body: JSON.stringify({ ...form, base_price: form.base_price ? Number(form.base_price) : null }),
+        body: JSON.stringify({ ...form, variants }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Failed to save')
@@ -232,7 +398,14 @@ export default function AdminProductsPage() {
                   </td>
                   <td className="px-5 py-4 text-gray-600">{p.brand || <span className="text-gray-300">—</span>}</td>
                   <td className="px-5 py-4 font-semibold text-gray-900">
-                    {p.base_price != null ? `₹${Number(p.base_price).toLocaleString('en-IN')}` : <span className="text-gray-300">—</span>}
+                    {p.base_price != null ? (
+                      <>
+                        {(p.variants?.length ?? 0) > 1 && <span className="text-gray-400 font-normal text-xs mr-1">From</span>}
+                        ₹{Number(p.base_price).toLocaleString('en-IN')}
+                      </>
+                    ) : (
+                      <span className="text-gray-300">—</span>
+                    )}
                   </td>
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-2">
@@ -311,7 +484,7 @@ export default function AdminProductsPage() {
       {showForm && (
         <div className="fixed inset-0 bg-black/40 z-50 overflow-y-auto backdrop-blur-sm">
           <div className="min-h-screen px-4 py-8 flex items-start justify-center">
-            <div className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl">
+            <div className="w-full max-w-4xl bg-white rounded-2xl shadow-2xl">
               {/* Modal header */}
               <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100">
                 <h2 className="text-lg font-bold text-gray-900">
@@ -343,10 +516,9 @@ export default function AdminProductsPage() {
                   <Field label="Name *" value={form.name} onChange={setF('name')} required />
                   <Field label="Slug *" value={form.slug} onChange={setF('slug')} required />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <Field label="Brand" value={form.brand || ''} onChange={setF('brand')} placeholder="e.g. Chanel" />
-                  <Field label="Price (₹)" value={form.base_price?.toString() || ''} onChange={setF('base_price')} type="number" />
-                </div>
+                <Field label="Brand" value={form.brand || ''} onChange={setF('brand')} placeholder="e.g. Chanel" />
+
+                <VariantPricingTable rows={variantRows} onChange={setVariantRows} />
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1.5">Concentration</label>

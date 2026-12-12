@@ -18,7 +18,11 @@ class Order(db.Model):
     shipping_city = db.Column(db.String(100), nullable=True)
     shipping_state = db.Column(db.String(100), nullable=True)
     shipping_pincode = db.Column(db.String(10), nullable=True)
+    customer_email = db.Column(db.String(255), nullable=True)
     notes = db.Column(db.Text, nullable=True)
+    admin_reminder_count = db.Column(db.Integer, nullable=False, default=0)
+    last_admin_reminder_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    status_changed_at = db.Column(db.DateTime(timezone=True), nullable=True)
     created_at = db.Column(db.DateTime(timezone=True), server_default=func.now())
     updated_at = db.Column(db.DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 

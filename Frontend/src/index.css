@@ -1,16 +1,167 @@
 @import "tailwindcss";
 
+@theme {
+  /* Ivory, champagne, and ink — light luxury (Kayali / Armani) */
+  --color-lux-bg: #f7f3ec;
+  --color-lux-bg-alt: #efe6d8;
+  --color-lux-surface: #fffcf8;
+  --color-lux-elevated: #f3ece3;
+  --color-lux-cream: #1c1917;
+  --color-lux-gold: #8a6840;
+  --color-lux-gold-soft: #b08958;
+}
+
 :root {
   --font-serif: 'Cormorant Garamond', Georgia, serif;
   --font-sans: 'Montserrat', system-ui, sans-serif;
   font-family: var(--font-sans);
-  background-color: #000;
-  color: #f4e4bc;
+  background-color: var(--color-lux-bg);
+  color: var(--color-lux-cream);
   -webkit-font-smoothing: antialiased;
 }
 
 .font-serif {
   font-family: var(--font-serif);
+}
+
+/* Subtle gold glow for section backgrounds */
+.lux-section {
+  background-color: var(--color-lux-bg);
+  background-image: radial-gradient(ellipse 80% 50% at 50% 0%, rgb(176 137 88 / 0.14), transparent 70%);
+}
+
+.lux-section-alt {
+  background-color: var(--color-lux-bg-alt);
+  background-image: radial-gradient(ellipse 70% 45% at 50% 100%, rgb(176 137 88 / 0.12), transparent 65%);
+}
+
+/* Storefront was built with pale gold text for a dark ground.
+   Remap those utilities to ink on ivory. Photo overlays opt out with .on-media. */
+.storefront :is(
+  .text-amber-50,
+  .text-amber-100,
+  .text-amber-100\/95,
+  .text-amber-100\/90,
+  .text-amber-100\/85
+) {
+  color: #1c1917;
+}
+
+.storefront :is(
+  .text-amber-100\/80,
+  .text-amber-100\/70,
+  .text-amber-200,
+  .text-amber-200\/85,
+  .text-amber-200\/80,
+  .text-amber-200\/75,
+  .text-amber-200\/70,
+  .text-amber-200\/60,
+  .text-amber-200\/50,
+  .text-amber-300,
+  .text-amber-300\/70,
+  .text-amber-400,
+  .text-amber-400\/90,
+  .text-amber-400\/80,
+  .text-amber-400\/70,
+  .text-amber-400\/60,
+  .text-amber-400\/50,
+  .text-amber-500,
+  .text-amber-500\/70,
+  .text-amber-500\/60
+) {
+  color: #5c5348;
+}
+
+.storefront :is(
+  .text-amber-100\/60,
+  .text-amber-100\/40,
+  .text-amber-400\/40,
+  .text-amber-500\/40
+) {
+  color: #8a8076;
+}
+
+.storefront :is(
+  .hover\:text-amber-300:hover,
+  .hover\:text-amber-200:hover,
+  .hover\:text-amber-50:hover,
+  .hover\:text-amber-400:hover
+) {
+  color: #1c1917;
+}
+
+.storefront :is(
+  .border-amber-700\/35,
+  .border-amber-700\/30,
+  .border-amber-700\/25,
+  .border-amber-700\/40,
+  .border-amber-900\/40,
+  .border-amber-900\/30,
+  .border-amber-900\/25,
+  .border-amber-900\/20,
+  .border-amber-800\/40,
+  .border-amber-400\/45,
+  .border-amber-400\/30,
+  .border-amber-400\/25,
+  .border-amber-400\/20,
+  .border-amber-400\/15,
+  .border-amber-400\/10
+) {
+  border-color: #e4d9c8;
+}
+
+.storefront :is(.border-amber-400\/60, .border-amber-400\/50, .border-amber-500\/50) {
+  border-color: #1c1917;
+}
+
+.storefront :is(.hover\:border-amber-300:hover, .hover\:border-amber-400:hover, .hover\:border-amber-600\/50:hover) {
+  border-color: #1c1917;
+}
+
+.storefront :is(.bg-amber-400\/5, .hover\:bg-amber-400\/5:hover, .bg-amber-400\/10, .hover\:bg-amber-400\/10:hover) {
+  background-color: #f3ece3;
+}
+
+.storefront :is(.bg-amber-500\/15, .hover\:bg-amber-400\/20:hover, .hover\:bg-amber-500\/25:hover) {
+  background-color: #1c1917;
+  color: #f7f3ec;
+}
+
+.storefront .on-media :is(
+  .text-amber-50,
+  .text-amber-100,
+  .text-amber-100\/95,
+  .text-amber-100\/80,
+  .text-amber-100\/70,
+  .text-amber-200,
+  .text-amber-200\/80,
+  .text-amber-200\/60,
+  .text-amber-200\/50
+) {
+  color: #faf7f2;
+}
+
+.storefront .on-media :is(
+  .text-amber-300,
+  .text-amber-400,
+  .text-amber-400\/90,
+  .text-amber-400\/80,
+  .text-amber-500\/60
+) {
+  color: #f3e6c8;
+}
+
+.storefront .on-media :is(.hover\:text-amber-300:hover, .hover\:text-amber-50:hover, .hover\:text-amber-400:hover) {
+  color: #ffffff;
+}
+
+.storefront .on-media :is(.border-amber-400\/60) {
+  border-color: rgb(250 247 242 / 0.7);
+}
+
+.storefront .on-media :is(.bg-amber-500\/15, .hover\:bg-amber-400\/20:hover) {
+  background-color: rgb(255 252 248 / 0.16);
+  color: #faf7f2;
 }
 
 @keyframes fade-in {
@@ -29,6 +180,15 @@
 
 .animate-pop-in {
   animation: pop-in 0.35s cubic-bezier(0.34, 1.2, 0.64, 1) forwards;
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(100%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-slide-up {
+  animation: slide-up 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .animation-delay-200 { animation-delay: 0.2s; }

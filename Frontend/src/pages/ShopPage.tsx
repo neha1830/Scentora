@@ -1,7 +1,7 @@
 /**
  * Shop page — server-side search, filtering, sorting with left sidebar
  */
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { APP_CONFIG } from '../config/constants'
 import { ProductCard } from '../components/home/ProductCard'
@@ -80,7 +80,7 @@ function CheckRow({ label, checked, onChange: handleChange, indent }: {
         )}
       </span>
       <span className={`text-sm tracking-wide transition-colors ${
-        checked ? 'text-amber-200' : 'text-amber-100/50 group-hover:text-amber-100/80'
+        checked ? 'text-amber-200' : 'text-amber-100/75 group-hover:text-amber-50'
       }`}>{label}</span>
     </label>
   )
@@ -130,7 +130,7 @@ function CategoryRow({ cat, currentCategory, updateFilter, expanded, onSetExpand
         <button
           onClick={() => updateFilter({ category: isParentActive ? '' : cat.slug })}
           className={`flex-1 text-left text-sm tracking-wide transition-colors ${
-            isParentActive || isChildActive ? 'text-amber-200' : 'text-amber-100/50 group-hover:text-amber-100/80'
+            isParentActive || isChildActive ? 'text-amber-200' : 'text-amber-100/75 group-hover:text-amber-50'
           }`}
         >
           {cat.name}
@@ -181,7 +181,7 @@ function CategoryRow({ cat, currentCategory, updateFilter, expanded, onSetExpand
 interface SidebarProps {
   searchInput: string
   onSearchChange: (v: string) => void
-  searchInputRef: React.RefObject<HTMLInputElement>
+  searchInputRef: React.RefObject<HTMLInputElement | null>
   activeFilterCount: number
   onClearAll: () => void
   filterOptions: FilterOptions
@@ -208,7 +208,7 @@ function Sidebar({
 }: SidebarProps) {
   return (
     <aside className="w-72 flex-shrink-0">
-      <div className="sticky top-[80px] bg-black border border-amber-900/20 p-5">
+      <div className="sticky top-[80px] bg-lux-surface border border-amber-700/30 p-5">
         {/* Search */}
         <div className="relative mb-5">
           <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-amber-500/40"
@@ -222,7 +222,7 @@ function Sidebar({
             placeholder="Search fragrances…"
             value={searchInput}
             onChange={e => onSearchChange(e.target.value)}
-            className="w-full pl-9 pr-3 py-2.5 bg-neutral-950 border border-amber-900/30 text-amber-100 text-sm placeholder:text-amber-500/30 focus:outline-none focus:border-amber-500/50 transition-colors"
+            className="w-full pl-9 pr-3 py-2.5 bg-lux-bg-alt border border-amber-700/35 text-amber-50 text-sm placeholder:text-amber-400/45 focus:outline-none focus:border-amber-500/60 transition-colors"
           />
         </div>
 
@@ -259,24 +259,16 @@ function Sidebar({
             checked={!currentCategory}
             onChange={() => updateFilter({ category: '' })}
           />
-          <CheckRow
-            label="Perfumes"
-            checked={currentCategory === 'collections'}
-            onChange={() => updateFilter({ category: currentCategory === 'collections' ? '' : 'collections' })}
-          />
-          {navCategories
-            .filter(c => ['home-fragrance', 'bath-body-care', 'miniatures'].includes(c.slug))
-            .map(cat => (
-              <CategoryRow
-                key={cat.id}
-                cat={cat}
-                currentCategory={currentCategory}
-                updateFilter={updateFilter}
-                expanded={expandedCats[cat.slug] ?? false}
-                onSetExpanded={(open) => onSetExpanded(cat.slug, open)}
-              />
-            ))
-          }
+          {navCategories.map(cat => (
+            <CategoryRow
+              key={cat.id}
+              cat={cat}
+              currentCategory={currentCategory}
+              updateFilter={updateFilter}
+              expanded={expandedCats[cat.slug] ?? false}
+              onSetExpanded={(open) => onSetExpanded(cat.slug, open)}
+            />
+          ))}
         </FilterSection>
 
         {/* Concentration */}
@@ -315,7 +307,7 @@ function Sidebar({
               placeholder={`₹${filterOptions.price_min}`}
               value={currentPriceMin}
               onChange={e => updateFilter({ price_min: e.target.value })}
-              className="w-full bg-neutral-950 border border-amber-900/30 text-amber-100 text-xs px-2 py-2 placeholder:text-amber-500/30 focus:outline-none focus:border-amber-500/50"
+              className="w-full bg-lux-bg-alt border border-amber-700/35 text-amber-50 text-xs px-2 py-2 placeholder:text-amber-400/45 focus:outline-none focus:border-amber-500/60"
             />
             <span className="text-amber-500/40 text-xs flex-shrink-0">to</span>
             <input
@@ -323,7 +315,7 @@ function Sidebar({
               placeholder={`₹${filterOptions.price_max}`}
               value={currentPriceMax}
               onChange={e => updateFilter({ price_max: e.target.value })}
-              className="w-full bg-neutral-950 border border-amber-900/30 text-amber-100 text-xs px-2 py-2 placeholder:text-amber-500/30 focus:outline-none focus:border-amber-500/50"
+              className="w-full bg-lux-bg-alt border border-amber-700/35 text-amber-50 text-xs px-2 py-2 placeholder:text-amber-400/45 focus:outline-none focus:border-amber-500/60"
             />
           </div>
         </FilterSection>
@@ -340,9 +332,9 @@ export function ShopPage() {
   const searchInputRef = useRef<HTMLInputElement>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // URL-driven filter state
+  // URL-driven filter state (?category= preferred; ?sub= supported for older links)
   const qParam             = searchParams.get('q') || ''
-  const currentCategory    = searchParams.get('category') || ''
+  const currentCategory    = searchParams.get('category') || searchParams.get('sub') || searchParams.get('occasion') || searchParams.get('scent') || ''
   const currentSort        = searchParams.get('sort') || 'name'
   const currentPage        = Number(searchParams.get('page') || 1)
   const currentConcentration = searchParams.get('concentration') || ''
@@ -355,6 +347,14 @@ export function ShopPage() {
   const [filterOptions, setFilterOptions] = useState<FilterOptions>({
     concentrations: [], genders: [], brands: [], price_min: 0, price_max: 100000,
   })
+  const resolvedBrand = useMemo(() => {
+    if (!currentBrand) return ''
+    const match = filterOptions.brands.find(b =>
+      b.toLowerCase() === currentBrand.toLowerCase()
+      || b.toLowerCase().replace(/[^a-z0-9]+/g, '-') === currentBrand.toLowerCase(),
+    )
+    return match || currentBrand
+  }, [currentBrand, filterOptions.brands])
   const [navCategories, setNavCategories] = useState<NavCategory[]>([])
   const [products, setProducts] = useState<Product[]>([])
   const [pagination, setPagination] = useState<Pagination | null>(null)
@@ -398,7 +398,7 @@ export function ShopPage() {
     if (currentCategory)       url.searchParams.set('category', currentCategory)
     if (currentConcentration)  url.searchParams.set('concentration', currentConcentration)
     if (currentGender)         url.searchParams.set('gender', currentGender)
-    if (currentBrand)          url.searchParams.set('brand', currentBrand)
+    if (resolvedBrand)         url.searchParams.set('brand', resolvedBrand)
     if (currentPriceMin)       url.searchParams.set('price_min', currentPriceMin)
     if (currentPriceMax)       url.searchParams.set('price_max', currentPriceMax)
 
@@ -410,7 +410,7 @@ export function ShopPage() {
       })
       .catch(() => {})
       .finally(() => setProductsLoading(false))
-  }, [qParam, currentCategory, currentSort, currentPage, currentConcentration, currentGender, currentBrand, currentPriceMin, currentPriceMax])
+  }, [qParam, currentCategory, currentSort, currentPage, currentConcentration, currentGender, resolvedBrand, currentPriceMin, currentPriceMax])
 
   // Keep local search input in sync with URL on external navigation
   useEffect(() => { setSearchInput(qParam) }, [qParam])
@@ -418,6 +418,12 @@ export function ShopPage() {
   const updateFilter = useCallback((updates: Record<string, string>) => {
     const next = new URLSearchParams(searchParams)
     Object.entries(updates).forEach(([k, v]) => v ? next.set(k, v) : next.delete(k))
+    // Normalize legacy ?sub= to ?category=
+    if ('category' in updates) {
+      next.delete('sub')
+      next.delete('occasion')
+      next.delete('scent')
+    }
     next.delete('page')
     setSearchParams(next)
   }, [searchParams, setSearchParams])
@@ -438,6 +444,16 @@ export function ShopPage() {
     currentGender, currentBrand, currentPriceMin, currentPriceMax,
   ].filter(Boolean).length
 
+  const categoryLabel = useMemo(() => {
+    if (!currentCategory) return ''
+    for (const cat of navCategories) {
+      if (cat.slug === currentCategory) return cat.name
+      const sub = cat.subcategories?.find(s => s.slug === currentCategory)
+      if (sub) return sub.name
+    }
+    return currentCategory.replace(/-/g, ' ')
+  }, [currentCategory, navCategories])
+
   const sidebarProps: SidebarProps = {
     searchInput,
     onSearchChange: handleSearchChange,
@@ -448,7 +464,7 @@ export function ShopPage() {
     currentGender,
     currentCategory,
     currentConcentration,
-    currentBrand,
+    currentBrand: resolvedBrand,
     currentPriceMin,
     currentPriceMax,
     navCategories,
@@ -458,13 +474,17 @@ export function ShopPage() {
   }
 
   return (
-    <div className="min-h-screen bg-black pt-[72px]">
+    <div className="min-h-screen bg-lux-bg pt-[72px]">
       {/* Page header */}
-      <div className="border-b border-amber-900/20 px-6 py-10 text-center relative">
-        <div className="absolute inset-0 bg-gradient-to-b from-amber-950/10 to-transparent pointer-events-none" />
-        <p className="text-amber-500/70 text-xs tracking-[0.4em] uppercase mb-2">Bzora</p>
-        <h1 className="font-serif text-4xl md:text-5xl text-amber-50 tracking-widest">Shop All</h1>
-        <p className="text-amber-200/50 tracking-widest text-sm mt-2">Every fragrance. One destination.</p>
+      <div className="border-b border-amber-700/25 px-6 py-10 text-center relative lux-section">
+        <div className="absolute inset-0 bg-gradient-to-b from-amber-900/15 to-transparent pointer-events-none" />
+        <p className="text-amber-400/90 text-xs tracking-[0.4em] uppercase mb-2">{APP_CONFIG.name}</p>
+        <h1 className="font-serif text-4xl md:text-5xl text-amber-50 tracking-widest">
+          {categoryLabel || 'Shop All'}
+        </h1>
+        <p className="text-amber-200/80 tracking-widest text-sm mt-2">
+          {categoryLabel ? `Curated ${categoryLabel.toLowerCase()} for you.` : 'Every fragrance. One destination.'}
+        </p>
       </div>
 
       <div className="max-w-screen-2xl mx-auto px-4 md:px-6 py-8 flex gap-8">
@@ -504,7 +524,7 @@ export function ShopPage() {
               </button>
 
               {!productsLoading && pagination && (
-                <p className="text-amber-200/40 text-sm tracking-wide">
+                <p className="text-stone-500 text-sm tracking-wide">
                   {pagination.total} {pagination.total === 1 ? 'result' : 'results'}
                 </p>
               )}
@@ -512,11 +532,11 @@ export function ShopPage() {
 
             {/* Sort */}
             <div className="flex items-center gap-2">
-              <span className="text-amber-200/40 text-xs tracking-widest uppercase hidden sm:block">Sort by</span>
+              <span className="text-amber-200/65 text-xs tracking-widest uppercase hidden sm:block">Sort by</span>
               <select
                 value={currentSort}
                 onChange={e => updateFilter({ sort: e.target.value })}
-                className="bg-neutral-950 border border-amber-900/30 text-amber-200 text-xs tracking-wide px-3 py-2 focus:outline-none focus:border-amber-500/50 transition-colors"
+                className="bg-lux-surface border border-amber-700/35 text-amber-100 text-xs tracking-wide px-3 py-2 focus:outline-none focus:border-amber-500/60 transition-colors"
               >
                 {SORT_OPTIONS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
@@ -529,10 +549,10 @@ export function ShopPage() {
               {qParam && (
                 <Chip label={`"${qParam}"`} onRemove={() => { setSearchInput(''); updateFilter({ q: '' }) }} />
               )}
-              {currentCategory && <Chip label={currentCategory} onRemove={() => updateFilter({ category: '' })} />}
+              {currentCategory && <Chip label={categoryLabel} onRemove={() => updateFilter({ category: '' })} />}
               {currentConcentration && <Chip label={currentConcentration} onRemove={() => updateFilter({ concentration: '' })} />}
               {currentGender && <Chip label={`For ${currentGender}`} onRemove={() => updateFilter({ gender: '' })} />}
-              {currentBrand && <Chip label={currentBrand} onRemove={() => updateFilter({ brand: '' })} />}
+              {resolvedBrand && <Chip label={resolvedBrand} onRemove={() => updateFilter({ brand: '' })} />}
               {(currentPriceMin || currentPriceMax) && (
                 <Chip
                   label={`₹${currentPriceMin || '0'} – ₹${currentPriceMax || '∞'}`}

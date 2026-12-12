@@ -19,7 +19,7 @@ def upgrade():
     op.create_table(
         'site_settings',
         sa.Column('id', sa.BigInteger(), primary_key=True, autoincrement=True),
-        sa.Column('site_name', sa.String(255), nullable=False, server_default='Scentora'),
+        sa.Column('site_name', sa.String(255), nullable=False, server_default='Bzora'),
         sa.Column('tagline', sa.String(500), nullable=True),
         sa.Column('logo_media_id', sa.BigInteger(), nullable=True),
         sa.Column('favicon_media_id', sa.BigInteger(), nullable=True),
@@ -34,9 +34,9 @@ def upgrade():
         sa.Column('social_links', sa.JSON, nullable=True),
         sa.Column('created_at', sa.DateTime, nullable=False, server_default=sa.func.now()),
         sa.Column('updated_at', sa.DateTime, nullable=False, server_default=sa.func.now(), onupdate=sa.func.now()),
-        sa.ForeignKeyConstraint(['logo_media_id'], ['scentora.media.id'], ),
-        sa.ForeignKeyConstraint(['favicon_media_id'], ['scentora.media.id'], ),
-        schema='scentora'
+        sa.ForeignKeyConstraint(['logo_media_id'], ['bzora.media.id'], ),
+        sa.ForeignKeyConstraint(['favicon_media_id'], ['bzora.media.id'], ),
+        schema='bzora'
     )
 
     op.create_table(
@@ -52,9 +52,9 @@ def upgrade():
         sa.Column('sort_order', sa.Integer, nullable=False, server_default=sa.text('0')),
         sa.Column('created_at', sa.DateTime, nullable=False, server_default=sa.func.now()),
         sa.Column('updated_at', sa.DateTime, nullable=False, server_default=sa.func.now(), onupdate=sa.func.now()),
-        sa.ForeignKeyConstraint(['primary_media_id'], ['scentora.media.id'], ),
+        sa.ForeignKeyConstraint(['primary_media_id'], ['bzora.media.id'], ),
         sa.UniqueConstraint('key', name='uq_content_blocks_key'),
-        schema='scentora'
+        schema='bzora'
     )
 
     op.create_table(
@@ -69,10 +69,10 @@ def upgrade():
         sa.Column('sort_order', sa.Integer, nullable=False, server_default=sa.text('0')),
         sa.Column('created_at', sa.DateTime, nullable=False, server_default=sa.func.now()),
         sa.Column('updated_at', sa.DateTime, nullable=False, server_default=sa.func.now(), onupdate=sa.func.now()),
-        sa.ForeignKeyConstraint(['parent_id'], ['scentora.categories.id'], ),
-        sa.ForeignKeyConstraint(['banner_media_id'], ['scentora.media.id'], ),
+        sa.ForeignKeyConstraint(['parent_id'], ['bzora.categories.id'], ),
+        sa.ForeignKeyConstraint(['banner_media_id'], ['bzora.media.id'], ),
         sa.UniqueConstraint('slug', name='uq_categories_slug'),
-        schema='scentora'
+        schema='bzora'
     )
 
     op.create_table(
@@ -96,9 +96,9 @@ def upgrade():
         sa.Column('is_active', sa.Boolean, nullable=False, server_default=sa.true()),
         sa.Column('created_at', sa.DateTime, nullable=False, server_default=sa.func.now()),
         sa.Column('updated_at', sa.DateTime, nullable=False, server_default=sa.func.now(), onupdate=sa.func.now()),
-        sa.ForeignKeyConstraint(['primary_media_id'], ['scentora.media.id'], ),
+        sa.ForeignKeyConstraint(['primary_media_id'], ['bzora.media.id'], ),
         sa.UniqueConstraint('slug', name='uq_products_slug'),
-        schema='scentora'
+        schema='bzora'
     )
 
     op.create_table(
@@ -106,10 +106,10 @@ def upgrade():
         sa.Column('id', sa.BigInteger(), primary_key=True, autoincrement=True),
         sa.Column('product_id', sa.BigInteger(), nullable=False),
         sa.Column('category_id', sa.BigInteger(), nullable=False),
-        sa.ForeignKeyConstraint(['product_id'], ['scentora.products.id'], ondelete='CASCADE'),
-        sa.ForeignKeyConstraint(['category_id'], ['scentora.categories.id'], ondelete='CASCADE'),
+        sa.ForeignKeyConstraint(['product_id'], ['bzora.products.id'], ondelete='CASCADE'),
+        sa.ForeignKeyConstraint(['category_id'], ['bzora.categories.id'], ondelete='CASCADE'),
         sa.UniqueConstraint('product_id', 'category_id', name='uq_product_category'),
-        schema='scentora'
+        schema='bzora'
     )
 
     op.create_table(
@@ -123,8 +123,8 @@ def upgrade():
         sa.Column('sort_order', sa.Integer, nullable=False, server_default=sa.text('0')),
         sa.Column('created_at', sa.DateTime, nullable=False, server_default=sa.func.now()),
         sa.Column('updated_at', sa.DateTime, nullable=False, server_default=sa.func.now(), onupdate=sa.func.now()),
-        sa.ForeignKeyConstraint(['media_id'], ['scentora.media.id'], ),
-        schema='scentora'
+        sa.ForeignKeyConstraint(['media_id'], ['bzora.media.id'], ),
+        schema='bzora'
     )
 
     op.create_table(
@@ -133,15 +133,15 @@ def upgrade():
         sa.Column('email', sa.String(255), nullable=False),
         sa.Column('subscribed_at', sa.DateTime, nullable=False, server_default=sa.func.now()),
         sa.UniqueConstraint('email', name='uq_newsletter_subscribers_email'),
-        schema='scentora'
+        schema='bzora'
     )
 
 
 def downgrade():
-    op.drop_table('newsletter_subscribers', schema='scentora')
-    op.drop_table('testimonials', schema='scentora')
-    op.drop_table('product_categories', schema='scentora')
-    op.drop_table('products', schema='scentora')
-    op.drop_table('categories', schema='scentora')
-    op.drop_table('content_blocks', schema='scentora')
-    op.drop_table('site_settings', schema='scentora')
+    op.drop_table('newsletter_subscribers', schema='bzora')
+    op.drop_table('testimonials', schema='bzora')
+    op.drop_table('product_categories', schema='bzora')
+    op.drop_table('products', schema='bzora')
+    op.drop_table('categories', schema='bzora')
+    op.drop_table('content_blocks', schema='bzora')
+    op.drop_table('site_settings', schema='bzora')

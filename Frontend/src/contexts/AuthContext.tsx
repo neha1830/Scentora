@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import type { ReactNode } from 'react'
 import { APP_CONFIG } from '../config/constants'
+import { hasAdminAccess, type AdminPermission } from '../config/adminPermissions'
 
 export interface AuthUser {
   id: number
@@ -9,6 +10,9 @@ export interface AuthUser {
   last_name: string | null
   phone: string | null
   is_admin: boolean
+  admin_permissions: string[]
+  has_admin_access: boolean
+  email_verified: boolean
 }
 
 interface AuthContextValue {
@@ -16,15 +20,25 @@ interface AuthContextValue {
   token: string | null
   isLoading: boolean
   isAdmin: boolean
+  hasAdminAccess: boolean
+  hasPermission: (perm: AdminPermission) => boolean
   login: (email: string, password: string) => Promise<AuthUser>
-  register: (email: string, password: string, firstName: string, lastName: string) => Promise<AuthUser>
+  setSession: (token: string, user: AuthUser) => void
+  register: (
+    email: string,
+    password: string,
+    firstName: string,
+    lastName: string,
+    phone: string,
+    emailVerificationToken: string,
+  ) => Promise<AuthUser>
   logout: () => void
   updateProfile: (data: Partial<AuthUser & { password: string }>) => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-export const TOKEN_KEY = 'bzora_token'
+export const TOKEN_KEY = 'balvarri_token'
 
 /** Always returns the latest token — reads localStorage directly to avoid React state lag. */
 export function getToken(): string | null {
@@ -85,10 +99,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return data.user as AuthUser
   }
 
-  const register = async (email: string, password: string, firstName: string, lastName: string): Promise<AuthUser> => {
+  const setSession = (nextToken: string, nextUser: AuthUser) => {
+    localStorage.setItem(TOKEN_KEY, nextToken)
+    setToken(nextToken)
+    setUser(nextUser)
+  }
+
+  const register = async (
+    email: string,
+    password: string,
+    firstName: string,
+    lastName: string,
+    phone: string,
+    emailVerificationToken: string,
+  ): Promise<AuthUser> => {
     const res = await authFetch('/api/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ email, password, first_name: firstName, last_name: lastName }),
+      body: JSON.stringify({
+        email,
+        password,
+        first_name: firstName,
+        last_name: lastName,
+        phone,
+        email_verification_token: emailVerificationToken,
+      }),
     })
     const data = await res.json()
     if (!res.ok) throw new Error(data.error || 'Registration failed')
@@ -109,16 +143,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       method: 'PATCH',
       body: JSON.stringify(updates),
     })
-    const data = await res.json()
+    const contentType = res.headers.get('content-type') || ''
+    const data = contentType.includes('application/json')
+      ? await res.json()
+      : { error: `Server error (${res.status}). Try again.` }
     if (!res.ok) throw new Error(data.error || 'Update failed')
     setUser(data)
+  }
+
+  const hasPermission = (perm: AdminPermission) => {
+    if (!user) return false
+    if (user.is_admin) return true
+    return user.admin_permissions?.includes(perm) ?? false
   }
 
   return (
     <AuthContext.Provider value={{
       user, token, isLoading,
       isAdmin: user?.is_admin ?? false,
-      login, register, logout, updateProfile,
+      hasAdminAccess: hasAdminAccess(user),
+      hasPermission,
+      login, setSession, register, logout, updateProfile,
     }}>
       {children}
     </AuthContext.Provider>

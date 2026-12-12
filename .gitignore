@@ -5,4 +5,6 @@ __pycache__/
 SECRET/
 *.csv
 .env
+.env.neon
+Backend/.env.neon
 .DS_Store

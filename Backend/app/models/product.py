@@ -26,3 +26,10 @@ class Product(db.Model):
     is_active = db.Column(db.Boolean, nullable=False, default=True)
     created_at = db.Column(db.DateTime(timezone=True), server_default=func.now())
     updated_at = db.Column(db.DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    variants = db.relationship(
+        "ProductVariant",
+        backref="product",
+        cascade="all, delete-orphan",
+        order_by="ProductVariant.sort_order",
+    )

@@ -19,7 +19,7 @@ export default function AccountPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="min-h-screen bg-lux-bg flex items-center justify-center">
         <div className="w-6 h-6 border-2 border-amber-400/30 border-t-amber-400 rounded-full animate-spin" />
       </div>
     )
@@ -49,7 +49,7 @@ export default function AccountPage() {
   }
 
   return (
-    <div className="min-h-screen bg-black pt-24 pb-16 px-4">
+    <div className="min-h-screen bg-lux-bg pt-24 pb-16 px-4">
       <div className="max-w-lg mx-auto">
         <h1 className="font-serif text-3xl text-amber-100 tracking-widest mb-2">My Account</h1>
         <p className="text-amber-400/50 text-sm tracking-wide mb-10">{user.email}</p>
@@ -93,6 +93,8 @@ export default function AccountPage() {
               type="tel"
               value={form.phone}
               onChange={set('phone')}
+              maxLength={20}
+              placeholder="e.g. 9876543210"
               className="w-full bg-transparent border border-amber-400/30 text-amber-100 px-4 py-3 text-sm tracking-wide focus:outline-none focus:border-amber-400/70 transition-colors"
             />
           </div>

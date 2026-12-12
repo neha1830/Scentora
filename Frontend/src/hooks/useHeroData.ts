@@ -5,10 +5,12 @@
 import { useState, useEffect } from 'react'
 import { api, type HeroData } from '../services/api'
 
+import { APP_CONFIG } from '../config/constants'
+
 const FALLBACK: HeroData = {
   title: 'Elegance in Every Scent',
   subtitle: 'Discover luxury fragrances crafted for the extraordinary',
-  video_url: null,
+  video_url: APP_CONFIG.heroVideoUrl,
 }
 
 export function useHeroData() {

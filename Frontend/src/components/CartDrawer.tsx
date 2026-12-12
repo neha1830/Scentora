@@ -1,22 +1,15 @@
 import { useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useCart } from '../contexts/CartContext'
-import { useAuth } from '../contexts/AuthContext'
 import { ROUTES } from '../config/constants'
 
 export function CartDrawer() {
   const { items, count, total, isOpen, closeCart, removeItem, updateQty } = useCart()
-  const { user } = useAuth()
   const navigate = useNavigate()
 
   const handleCheckout = () => {
     closeCart()
-    if (user) {
-      navigate(ROUTES.checkout)
-    } else {
-      // Save destination so login page can redirect back after sign-in
-      navigate(ROUTES.login, { state: { from: ROUTES.checkout } })
-    }
+    navigate(ROUTES.checkout)
   }
 
   // Lock body scroll when open
@@ -37,7 +30,7 @@ export function CartDrawer() {
       />
 
       {/* Drawer */}
-      <aside className="fixed right-0 top-0 h-full w-full max-w-md bg-neutral-950 border-l border-amber-400/20 z-50 flex flex-col">
+      <aside className="fixed right-0 top-0 h-full w-full max-w-md bg-lux-surface border-l border-amber-400/20 z-50 flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-amber-400/20">
           <div>
@@ -74,9 +67,9 @@ export function CartDrawer() {
             </div>
           ) : (
             items.map(item => (
-              <div key={item.id} className="flex gap-4 border-b border-amber-400/10 pb-4">
+              <div key={`${item.id}:${item.sizeMl ?? 0}`} className="flex gap-4 border-b border-amber-400/10 pb-4">
                 {/* Image */}
-                <div className="w-20 h-20 bg-neutral-900 border border-amber-400/10 flex-shrink-0 overflow-hidden">
+                <div className="w-20 h-20 bg-stone-100 border border-stone-200 flex-shrink-0 overflow-hidden">
                   {item.imageUrl ? (
                     <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
                   ) : (
@@ -98,12 +91,15 @@ export function CartDrawer() {
                   {item.brand && (
                     <p className="text-amber-400/50 text-xs tracking-wider mt-0.5">{item.brand}</p>
                   )}
+                  {item.sizeMl != null && (
+                    <p className="text-amber-400/40 text-xs tracking-wider mt-0.5">{item.sizeMl} ml</p>
+                  )}
                   <p className="text-amber-300 text-sm mt-1">₹{item.price.toLocaleString('en-IN')}</p>
 
                   {/* Quantity */}
                   <div className="flex items-center gap-2 mt-2">
                     <button
-                      onClick={() => updateQty(item.id, item.quantity - 1)}
+                      onClick={() => updateQty(item.id, item.quantity - 1, item.sizeMl)}
                       disabled={item.quantity <= 1}
                       className="w-6 h-6 border border-amber-400/30 text-amber-400 text-xs flex items-center justify-center hover:border-amber-400/60 disabled:opacity-30 transition-colors"
                     >
@@ -111,13 +107,13 @@ export function CartDrawer() {
                     </button>
                     <span className="text-amber-100 text-sm w-6 text-center">{item.quantity}</span>
                     <button
-                      onClick={() => updateQty(item.id, item.quantity + 1)}
+                      onClick={() => updateQty(item.id, item.quantity + 1, item.sizeMl)}
                       className="w-6 h-6 border border-amber-400/30 text-amber-400 text-xs flex items-center justify-center hover:border-amber-400/60 transition-colors"
                     >
                       +
                     </button>
                     <button
-                      onClick={() => removeItem(item.id)}
+                      onClick={() => removeItem(item.id, item.sizeMl)}
                       className="ml-auto text-amber-400/30 hover:text-red-400/70 transition-colors"
                       aria-label="Remove"
                     >
@@ -143,9 +139,9 @@ export function CartDrawer() {
             <p className="text-amber-400/40 text-xs text-center tracking-wide">Shipping & taxes calculated at checkout</p>
             <button
               onClick={handleCheckout}
-              className="block w-full py-4 bg-amber-400/15 border border-amber-400/50 text-amber-100 text-center tracking-[0.2em] text-sm uppercase hover:bg-amber-400/25 hover:border-amber-400 transition-all duration-300"
+              className="block w-full py-4 bg-stone-900 text-white text-center tracking-[0.2em] text-sm uppercase hover:bg-stone-800 transition-all duration-300"
             >
-              {user ? 'Proceed to Checkout' : 'Login to Checkout'}
+              Proceed to Checkout
             </button>
             <button
               onClick={closeCart}

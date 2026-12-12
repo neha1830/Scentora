@@ -14,7 +14,7 @@ export function FragranceCollections({ categories }: FragranceCollectionsProps) 
   if (categories.length === 0) return null
 
   return (
-    <section className="py-24 px-6 bg-black">
+    <section className="py-24 px-6 lux-section">
       <div className="max-w-7xl mx-auto">
         <h2 className="font-serif text-4xl md:text-5xl text-amber-100 tracking-widest text-center mb-4">
           Collections
@@ -27,7 +27,7 @@ export function FragranceCollections({ categories }: FragranceCollectionsProps) 
             <Link
               key={category.id}
               to={ROUTES.collection(category.slug)}
-              className="group relative aspect-[4/5] overflow-hidden border border-amber-900/20 hover:border-amber-600/40 transition-all duration-500"
+              className="on-media group relative aspect-[4/5] overflow-hidden border border-amber-900/20 hover:border-amber-600/40 transition-all duration-500"
             >
               <img
                 src={category.banner_media?.url || `https://placehold.co/600x800/1a1a1a/4a3728?text=${encodeURIComponent(category.name)}`}

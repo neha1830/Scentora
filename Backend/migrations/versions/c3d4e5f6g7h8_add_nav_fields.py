@@ -15,11 +15,11 @@ depends_on = None
 def upgrade():
     op.add_column('categories',
         sa.Column('nav_type', sa.String(20), nullable=True, server_default='dropdown'),
-        schema='scentora')
+        schema='bzora')
     op.add_column('categories',
         sa.Column('nav_order', sa.Integer, nullable=True, server_default='99'),
-        schema='scentora')
+        schema='bzora')
 
 def downgrade():
-    op.drop_column('categories', 'nav_type', schema='scentora')
-    op.drop_column('categories', 'nav_order', schema='scentora')
+    op.drop_column('categories', 'nav_type', schema='bzora')
+    op.drop_column('categories', 'nav_order', schema='bzora')

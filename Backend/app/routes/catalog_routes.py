@@ -7,10 +7,14 @@ from sqlalchemy import distinct
 from core.extension import db
 from app.models.category import Category
 from app.models.product import Product
+from app.models.product_variant import ProductVariant
 from app.models.product_category import ProductCategory
 from app.models.media import Media
 from app.models.testimonial import Testimonial
 from app.models.newsletter_subscriber import NewsletterSubscriber
+from app.models.promo_lead import PromoLead
+from app.utils.pricing import variant_to_dict
+from app.utils.catalog_helpers import media_map, media_dict_from_map, product_list_dicts, variants_map
 
 catalog_bp = Blueprint("catalog", __name__, url_prefix="/api")
 
@@ -53,7 +57,18 @@ def _category(cat, include_children=False):
     return result
 
 
+def _product_variants(product_id: int) -> list:
+    rows = (
+        ProductVariant.query
+        .filter_by(product_id=product_id, is_active=True)
+        .order_by(ProductVariant.sort_order, ProductVariant.size_ml)
+        .all()
+    )
+    return [variant_to_dict(v) for v in rows]
+
+
 def _product(p):
+    variants = _product_variants(p.id)
     return {
         "id": p.id,
         "name": p.name,
@@ -62,6 +77,7 @@ def _product(p):
         "short_description": p.short_description,
         "description": p.description,
         "base_price": float(p.base_price) if p.base_price is not None else None,
+        "variants": variants,
         "concentration": p.concentration,
         "gender": p.gender,
         "top_notes": p.top_notes,
@@ -134,7 +150,7 @@ def get_category_products(slug):
     products, pagination = _paginate(query, page, per_page)
     return jsonify({
         "category": _category(cat, include_children=True),
-        "products": [_product(p) for p in products],
+        "products": product_list_dicts(products),
         "pagination": pagination,
     })
 
@@ -221,7 +237,7 @@ def list_products():
 
     products, pagination = _paginate(query, page, per_page)
     return jsonify({
-        "products": [_product(p) for p in products],
+        "products": product_list_dicts(products),
         "pagination": pagination,
     })
 
@@ -274,8 +290,20 @@ def get_product(slug):
         .filter(ProductCategory.product_id == p.id, Category.is_active.is_(True))
         .all()
     )
-    result = _product(p)
-    result["categories"] = [_category(c) for c in cats]
+    mcache = media_map([p.primary_media_id] + [c.banner_media_id for c in cats])
+    vcache = variants_map([p.id])
+    result = product_list_dicts([p])[0]
+    result["categories"] = [
+        {
+            "id": c.id,
+            "name": c.name,
+            "slug": c.slug,
+            "description": c.description,
+            "sort_order": c.sort_order,
+            "banner_media": media_dict_from_map(c.banner_media_id, mcache),
+        }
+        for c in cats
+    ]
     return jsonify(result)
 
 
@@ -327,6 +355,44 @@ def newsletter_subscribe():
     return jsonify({"message": "Subscribed successfully."}), 201
 
 
+PROMO_CODE = "BALVARRI10"
+PROMO_MIN_ORDER = 1500
+PROMO_DISCOUNT_PERCENT = 10
+
+
+def _normalize_mobile(raw: str) -> str | None:
+    digits = re.sub(r"\D", "", raw or "")
+    if len(digits) == 12 and digits.startswith("91"):
+        digits = digits[2:]
+    if len(digits) == 10 and digits[0] in "6789":
+        return digits
+    return None
+
+
+@catalog_bp.route("/promo/claim", methods=["POST"])
+def claim_promo():
+    """Capture mobile number and return the welcome offer code."""
+    data = request.get_json(silent=True) or {}
+    mobile = _normalize_mobile(data.get("mobile", ""))
+
+    if not mobile:
+        return jsonify({"error": "Enter a valid 10-digit mobile number."}), 400
+
+    existing = PromoLead.query.filter_by(mobile=mobile).first()
+    if not existing:
+        db.session.add(PromoLead(mobile=mobile, promo_code=PROMO_CODE))
+        db.session.commit()
+
+    return jsonify({
+        "promo_code": PROMO_CODE,
+        "display_code": PROMO_CODE,
+        "message": (
+            f"Shop for ₹{PROMO_MIN_ORDER:,} or more and get "
+            f"{PROMO_DISCOUNT_PERCENT}% sitewide discount."
+        ),
+    }), 201 if not existing else 200
+
+
 # ---------------------------------------------------------------------------
 # Navigation (dynamic header mega-menu)
 # ---------------------------------------------------------------------------
@@ -337,44 +403,49 @@ def get_navigation():
     sections = (
         Category.query
         .filter(Category.parent_id.is_(None), Category.is_active.is_(True))
-        .filter(Category.nav_type != "hidden")
+        .filter(Category.nav_type.notin_(["hidden", "section"]))
         .order_by(Category.nav_order.nullslast(), Category.sort_order)
         .all()
     )
+    if not sections:
+        return jsonify({"sections": []})
+
+    section_ids = [s.id for s in sections]
+    all_children = (
+        Category.query
+        .filter(Category.parent_id.in_(section_ids), Category.is_active.is_(True))
+        .order_by(Category.sort_order)
+        .all()
+    )
+    children_by_parent: dict[int, list] = {}
+    for child in all_children:
+        children_by_parent.setdefault(child.parent_id, []).append(child)
+
+    brands_list = None
+    if any((s.nav_type or "dropdown") == "brands" for s in sections):
+        brands_list = [
+            r[0] for r in
+            db.session.query(Product.brand)
+            .filter(Product.is_active.is_(True), Product.brand.isnot(None))
+            .distinct()
+            .order_by(Product.brand)
+            .all()
+            if r[0]
+        ]
 
     result = []
     for section in sections:
         nav_type = section.nav_type or "dropdown"
-        children = (
-            Category.query
-            .filter_by(parent_id=section.id, is_active=True)
-            .order_by(Category.sort_order)
-            .all()
-        )
-
+        children = children_by_parent.get(section.id, [])
         section_dict = {
             "id": section.id,
             "name": section.name,
             "slug": section.slug,
             "nav_type": nav_type,
-            "children": [
-                {"id": c.id, "name": c.name, "slug": c.slug}
-                for c in children
-            ],
+            "children": [{"id": c.id, "name": c.name, "slug": c.slug} for c in children],
         }
-
-        if nav_type == "brands":
-            brands = [
-                r[0] for r in
-                db.session.query(Product.brand)
-                .filter(Product.is_active.is_(True), Product.brand.isnot(None))
-                .distinct()
-                .order_by(Product.brand)
-                .all()
-                if r[0]
-            ]
-            section_dict["brands"] = brands
-
+        if nav_type == "brands" and brands_list is not None:
+            section_dict["brands"] = brands_list
         result.append(section_dict)
 
     return jsonify({"sections": result})

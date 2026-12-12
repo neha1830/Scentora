@@ -1,7 +1,14 @@
 """Create or promote an admin user.
 
 Usage:
-    python scripts/create_admin.py --email admin@scentora.com --password SecurePass123
+    # New admin (creates account + admin flag):
+    python scripts/create_admin.py --email admin@balvarri.com --password SecurePass123
+
+    # Promote someone who already registered on the site:
+    python scripts/create_admin.py --email client@balvarri.com --password TheirPassword123
+
+    # Remove an old admin account first:
+    python scripts/delete_user.py --email old@example.com
 """
 import sys
 import os
@@ -28,12 +35,13 @@ def main():
         if user:
             user.is_admin = True
             user.is_active = True
+            user.email_verified = True
             if args.password:
                 user.set_password(args.password)
             db.session.commit()
             print(f"✓ Promoted {user.email} to admin.")
         else:
-            user = User(email=args.email.lower(), is_admin=True)
+            user = User(email=args.email.lower(), is_admin=True, email_verified=True)
             user.set_password(args.password)
             db.session.add(user)
             db.session.commit()
@@ -42,3 +50,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+    

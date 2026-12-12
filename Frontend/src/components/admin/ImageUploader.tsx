@@ -9,8 +9,45 @@ interface Props {
   label?: string
 }
 
+const MAX_UPLOAD_BYTES = 15 * 1024 * 1024
+const SKIP_COMPRESS_BYTES = 400 * 1024
+const MAX_DIMENSION = 1600
+const JPEG_QUALITY = 0.82
+
+async function prepareUploadFile(file: File): Promise<File> {
+  if (file.type === 'image/gif' || file.size <= SKIP_COMPRESS_BYTES) {
+    return file
+  }
+
+  const bitmap = await createImageBitmap(file)
+  const scale = Math.min(1, MAX_DIMENSION / bitmap.width, MAX_DIMENSION / bitmap.height)
+  const width = Math.round(bitmap.width * scale)
+  const height = Math.round(bitmap.height * scale)
+
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) {
+    bitmap.close()
+    return file
+  }
+
+  ctx.drawImage(bitmap, 0, 0, width, height)
+  bitmap.close()
+
+  const blob = await new Promise<Blob | null>(resolve => {
+    canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY)
+  })
+  if (!blob) return file
+
+  const baseName = file.name.replace(/\.[^.]+$/, '') || 'image'
+  return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' })
+}
+
 export function ImageUploader({ value, onChange, folder = 'products', label = 'Product Image' }: Props) {
   const [uploading, setUploading] = useState(false)
+  const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -18,26 +55,54 @@ export function ImageUploader({ value, onChange, folder = 'products', label = 'P
     const file = e.target.files?.[0]
     if (!file) return
 
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setError('Image is too large. Please use a file under 15 MB.')
+      if (inputRef.current) inputRef.current.value = ''
+      return
+    }
+
     setUploading(true)
     setError('')
-
-    const fd = new FormData()
-    fd.append('file', file)
-    fd.append('folder', folder)
+    setStatus('Optimizing…')
 
     try {
+      const uploadFile = await prepareUploadFile(file)
+      setStatus('Uploading…')
+
+      const fd = new FormData()
+      fd.append('file', uploadFile)
+      fd.append('folder', folder)
+
       const res = await fetch(`${APP_CONFIG.backendUrl}/api/admin/upload`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${getToken()}` },
         body: fd,
       })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Upload failed')
+      const contentType = res.headers.get('content-type') || ''
+      const data = contentType.includes('application/json')
+        ? await res.json()
+        : null
+      if (res.status === 413) {
+        throw new Error('Image is too large for the server. Try a smaller file.')
+      }
+      if (!res.ok) {
+        throw new Error(
+          (data && typeof data === 'object' && 'error' in data && data.error) ||
+            `Upload failed (${res.status})`,
+        )
+      }
+      if (!data?.url) throw new Error('Upload failed — no URL returned.')
       onChange(data.url)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed')
+      const msg = err instanceof Error ? err.message : 'Upload failed'
+      setError(
+        msg === 'Load failed'
+          ? 'Could not reach the server. Check your connection and try again.'
+          : msg,
+      )
     } finally {
       setUploading(false)
+      setStatus('')
       if (inputRef.current) inputRef.current.value = ''
     }
   }
@@ -46,7 +111,6 @@ export function ImageUploader({ value, onChange, folder = 'products', label = 'P
     <div>
       <label className="block text-sm font-medium text-gray-700 mb-2">{label}</label>
 
-      {/* Preview */}
       {value ? (
         <div className="relative w-32 h-32 mb-3 rounded-lg overflow-hidden border border-gray-200 group">
           <img src={value} alt="preview" className="w-full h-full object-cover" />
@@ -83,7 +147,7 @@ export function ImageUploader({ value, onChange, folder = 'products', label = 'P
           {uploading ? (
             <>
               <div className="w-3.5 h-3.5 border-2 border-gray-200 border-t-amber-500 rounded-full animate-spin" />
-              Uploading…
+              {status || 'Uploading…'}
             </>
           ) : (
             <>
@@ -102,6 +166,12 @@ export function ImageUploader({ value, onChange, folder = 'products', label = 'P
           </span>
         )}
       </div>
+
+      {!uploading && (
+        <p className="mt-1.5 text-xs text-gray-400">
+          Large images are auto-resized for faster upload.
+        </p>
+      )}
 
       {error && <p className="mt-2 text-xs text-red-500">{error}</p>}
 

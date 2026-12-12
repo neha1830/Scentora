@@ -63,7 +63,7 @@ export function CollectionDetailPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center text-center px-6">
+      <div className="min-h-screen bg-lux-bg flex items-center justify-center text-center px-6">
         <div>
           <p className="text-amber-500/60 tracking-widest text-sm uppercase mb-4">404</p>
           <h1 className="font-serif text-4xl text-amber-100 mb-6">Collection Not Found</h1>
@@ -78,7 +78,7 @@ export function CollectionDetailPage() {
   const isCollectionsRoot = slug === 'collections'
 
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen bg-lux-bg">
       {/* Banner */}
       <div className="relative h-72 md:h-96 overflow-hidden">
         {category?.banner_media?.url ? (
@@ -91,17 +91,14 @@ export function CollectionDetailPage() {
           <div className="absolute inset-0 bg-gradient-to-br from-amber-950/30 via-black to-black" />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
-        <div className="absolute inset-0 flex flex-col items-center justify-end pb-12 text-center px-6">
+        <div className="on-media absolute inset-0 flex flex-col items-center justify-end pb-12 text-center px-6">
           {/* Breadcrumb */}
           <div className="flex items-center gap-2 text-amber-500/60 text-xs tracking-widest uppercase mb-4">
             <Link to="/" className="hover:text-amber-400 transition-colors">Home</Link>
             <span>/</span>
             <span className="text-amber-200/80">{category?.name ?? slug}</span>
           </div>
-          <h1
-            className="font-serif text-5xl md:text-6xl text-amber-50 tracking-widest"
-            style={{ textShadow: '0 2px 20px rgba(0,0,0,0.8)' }}
-          >
+          <h1 className="font-serif text-5xl md:text-6xl text-white tracking-widest drop-shadow-[0_2px_16px_rgba(0,0,0,0.45)]">
             {loading && !category ? (
               <span className="opacity-0">Loading</span>
             ) : (

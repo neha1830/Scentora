@@ -27,7 +27,7 @@ def upgrade():
         sa.Column('created_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         sa.UniqueConstraint('email', name='uq_users_email'),
-        schema='scentora',
+        schema='bzora',
     )
 
     op.create_table(
@@ -45,8 +45,8 @@ def upgrade():
         sa.Column('notes', sa.Text, nullable=True),
         sa.Column('created_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
-        sa.ForeignKeyConstraint(['user_id'], ['scentora.users.id']),
-        schema='scentora',
+        sa.ForeignKeyConstraint(['user_id'], ['bzora.users.id']),
+        schema='bzora',
     )
 
     op.create_table(
@@ -57,13 +57,13 @@ def upgrade():
         sa.Column('product_name', sa.String(255), nullable=False),
         sa.Column('product_price', sa.Numeric(12, 2), nullable=False),
         sa.Column('quantity', sa.Integer, nullable=False, server_default=sa.text('1')),
-        sa.ForeignKeyConstraint(['order_id'], ['scentora.orders.id'], ondelete='CASCADE'),
-        sa.ForeignKeyConstraint(['product_id'], ['scentora.products.id']),
-        schema='scentora',
+        sa.ForeignKeyConstraint(['order_id'], ['bzora.orders.id'], ondelete='CASCADE'),
+        sa.ForeignKeyConstraint(['product_id'], ['bzora.products.id']),
+        schema='bzora',
     )
 
 
 def downgrade():
-    op.drop_table('order_items', schema='scentora')
-    op.drop_table('orders', schema='scentora')
-    op.drop_table('users', schema='scentora')
+    op.drop_table('order_items', schema='bzora')
+    op.drop_table('orders', schema='bzora')
+    op.drop_table('users', schema='bzora')

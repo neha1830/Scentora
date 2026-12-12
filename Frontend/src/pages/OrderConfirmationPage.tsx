@@ -6,7 +6,7 @@ export default function OrderConfirmationPage() {
   const { id } = useParams<{ id: string }>()
 
   return (
-    <div className="min-h-screen bg-black flex items-center justify-center px-4">
+    <div className="min-h-screen bg-lux-bg flex items-center justify-center px-4">
       <div className="text-center max-w-md">
         {/* Checkmark */}
         <div className="w-20 h-20 border-2 border-amber-400/60 rounded-full flex items-center justify-center mx-auto mb-8">

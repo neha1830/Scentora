@@ -7,7 +7,7 @@ import { ROUTES } from '../config/constants'
 
 export function NotFoundPage() {
   return (
-    <div className="min-h-screen bg-black flex items-center justify-center text-center px-6">
+    <div className="min-h-screen bg-lux-bg flex items-center justify-center text-center px-6">
       <div>
         <p
           className="font-serif text-[8rem] md:text-[12rem] leading-none text-amber-900/20 select-none"
