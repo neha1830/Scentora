@@ -103,7 +103,7 @@ let activeSync: { userId: number; promise: Promise<{ next: CartItem[]; hadSessio
 function beginAccountSync(userId: number, token: string) {
   if (activeSync?.userId === userId) return activeSync.promise
   const session = readSession()
-  const promise = (async () => {
+  const promise: Promise<{ next: CartItem[]; hadSession: boolean }> = (async () => {
     try {
       const account = await fetchAccountCart(token)
       const next = session.length
@@ -113,7 +113,7 @@ function beginAccountSync(userId: number, token: string) {
       localStorage.removeItem(LEGACY_KEY)
       return { next, hadSession: session.length > 0 }
     } finally {
-      if (activeSync?.promise === promise) activeSync = null
+      if (activeSync?.userId === userId) activeSync = null
     }
   })()
   activeSync = { userId, promise }
