@@ -64,7 +64,8 @@ export function HomePage() {
     <div>
       <PromoPopup />
       <HeroSection
-        videoSrc={String(hero?.extra?.video_url || videoSrc)}
+        imageSrc={String(hero?.extra?.image_url || '')}
+        videoSrc={hero?.extra?.image_url ? '' : String(hero?.extra?.video_url || videoSrc)}
         title={hero?.title || heroData.title}
         subtitle={hero?.subtitle || heroData.subtitle}
         cta={hero?.body || 'Shop the collection'}

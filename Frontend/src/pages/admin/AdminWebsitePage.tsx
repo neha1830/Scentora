@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { getToken } from '../../contexts/AuthContext'
 import { APP_CONFIG } from '../../config/constants'
 import type { SiteBlock, SiteSettings } from '../../contexts/SiteContext'
+import { ImageUploader } from '../../components/admin/ImageUploader'
 
 interface TestimonialRow {
   id: number
@@ -217,14 +218,30 @@ export default function AdminWebsitePage() {
             </label>
           )}
           {block.key === 'home_hero' && (
-            <label><span className={labelClass}>Hero video URL</span>
-              <input className={fieldClass} value={String(block.extra.video_url || '')} onChange={e => updateExtra(block.key, 'video_url', e.target.value)} />
-            </label>
+            <div className="space-y-4">
+              <ImageUploader
+                label="Hero image"
+                folder="site/hero"
+                value={String(block.extra.image_url || '')}
+                onChange={url => updateExtra(block.key, 'image_url', url)}
+              />
+              <p className="text-xs text-gray-500">An image replaces the video on the homepage. Remove the image to show the video again.</p>
+              <ImageUploader
+                kind="video"
+                label="Hero video"
+                folder="site/hero"
+                value={String(block.extra.video_url || '').startsWith('http') ? String(block.extra.video_url) : ''}
+                onChange={url => updateExtra(block.key, 'video_url', url || '/hero-video.mp4')}
+              />
+            </div>
           )}
           {block.key === 'brand_story' && (
-            <label><span className={labelClass}>Story image URL</span>
-              <input className={fieldClass} value={String(block.extra.image_url || '')} onChange={e => updateExtra(block.key, 'image_url', e.target.value)} />
-            </label>
+            <ImageUploader
+              label="Story image"
+              folder="site/story"
+              value={String(block.extra.image_url || '')}
+              onChange={url => updateExtra(block.key, 'image_url', url)}
+            />
           )}
           {block.key === 'promo' && (
             <div className="grid sm:grid-cols-3 gap-4">

@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom'
 
 interface HeroSectionProps {
   videoSrc?: string
+  imageSrc?: string
   title?: string
   subtitle?: string
   cta?: string
@@ -15,6 +16,7 @@ interface HeroSectionProps {
 
 export function HeroSection({
   videoSrc = '/hero-video.mp4',
+  imageSrc = '',
   title = 'Elegance in Every Scent',
   subtitle = 'Discover luxury fragrances crafted for the extraordinary',
   cta = 'Shop the collection',
@@ -91,7 +93,13 @@ export function HeroSection({
     <section className="on-media relative h-screen min-h-[600px] overflow-hidden bg-black">
       <div className="absolute inset-0 z-0">
         <div className="absolute inset-0 bg-gradient-to-br from-amber-950/50 via-black to-black" />
-        {videoSrc ? (
+        {imageSrc ? (
+          <img
+            src={imageSrc}
+            alt=""
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+        ) : videoSrc ? (
           <video
             ref={videoRef}
             autoPlay

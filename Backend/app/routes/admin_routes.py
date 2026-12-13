@@ -15,8 +15,8 @@ from app.models.media import Media
 from app.models.product_category import ProductCategory
 from app.models.order import Order, OrderItem
 from app.models.user import User
-from app.routes.auth_routes import require_permission
-from app.utils.permissions import normalize_permissions
+from app.routes.auth_routes import require_auth, require_permission
+from app.utils.permissions import normalize_permissions, user_has_permission
 from app.services.order_notifications import notify_order_status_changed
 from app.utils.async_tasks import run_in_background
 from app.utils.pricing import resolve_selling_price, variant_to_dict, variant_to_admin_dict
@@ -524,15 +524,24 @@ def _sync_variants(product: Product, variants_data: list) -> None:
 # Media Upload (S3)
 # ---------------------------------------------------------------------------
 
+_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+_VIDEO_TYPES = {"video/mp4", "video/webm"}
+_MAX_IMAGE_BYTES = 15 * 1024 * 1024
+_MAX_VIDEO_BYTES = 40 * 1024 * 1024
+
+
 @admin_bp.route("/upload", methods=["POST"])
-@require_permission("products")
+@require_auth
 def upload_media():
-    """Upload an image to S3 and return its public URL."""
+    """Upload an image or hero video to S3 and return its public URL."""
     import os
     import uuid
 
     import boto3
     from werkzeug.utils import secure_filename
+
+    if not any(user_has_permission(g.user, perm) for perm in ("products", "categories", "dashboard")):
+        return jsonify({"error": "Admin access required."}), 403
 
     if "file" not in request.files:
         return jsonify({"error": "No file provided"}), 400
@@ -541,14 +550,15 @@ def upload_media():
     if not file or not file.filename:
         return jsonify({"error": "Empty file"}), 400
 
-    allowed_types = {"image/jpeg", "image/png", "image/webp", "image/gif"}
-    if file.content_type not in allowed_types:
-        return jsonify({"error": f"File type {file.content_type} not allowed"}), 400
+    content_type = file.content_type or ""
+    if content_type not in _IMAGE_TYPES and content_type not in _VIDEO_TYPES:
+        return jsonify({"error": f"File type {content_type or 'unknown'} not allowed"}), 400
 
-    folder = request.form.get("folder", "products").strip("/")
+    folder = request.form.get("folder", "products").strip("/") or "products"
     ext = secure_filename(file.filename).rsplit(".", 1)[-1].lower()
+    if ext not in {"jpg", "jpeg", "png", "webp", "gif", "mp4", "webm"}:
+        ext = "mp4" if content_type in _VIDEO_TYPES else "jpg"
     key = f"{folder}/{uuid.uuid4().hex}.{ext}"
-    content_type = file.content_type or "application/octet-stream"
 
     bucket = os.getenv("AWS_S3_BUCKET", "scentora-media-dev")
     region = os.getenv("AWS_REGION", "ap-south-1")
@@ -557,6 +567,9 @@ def upload_media():
         file_bytes = file.read()
         if not file_bytes:
             return jsonify({"error": "Could not read uploaded file."}), 400
+        limit = _MAX_VIDEO_BYTES if content_type in _VIDEO_TYPES else _MAX_IMAGE_BYTES
+        if len(file_bytes) > limit:
+            return jsonify({"error": "File is too large."}), 413
 
         s3 = boto3.client("s3", region_name=region)
         # Bucket policy grants public read — do not set ACL (often blocked on new buckets).

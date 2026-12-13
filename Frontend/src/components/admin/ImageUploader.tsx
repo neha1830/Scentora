@@ -7,6 +7,7 @@ interface Props {
   onChange: (url: string) => void
   folder?: string
   label?: string
+  kind?: 'image' | 'video'
 }
 
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024
@@ -45,7 +46,7 @@ async function prepareUploadFile(file: File): Promise<File> {
   return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' })
 }
 
-export function ImageUploader({ value, onChange, folder = 'products', label = 'Product Image' }: Props) {
+export function ImageUploader({ value, onChange, folder = 'products', label = 'Product Image', kind = 'image' }: Props) {
   const [uploading, setUploading] = useState(false)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
@@ -55,18 +56,19 @@ export function ImageUploader({ value, onChange, folder = 'products', label = 'P
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (file.size > MAX_UPLOAD_BYTES) {
-      setError('Image is too large. Please use a file under 15 MB.')
+    const maxBytes = kind === 'video' ? 40 * 1024 * 1024 : MAX_UPLOAD_BYTES
+    if (file.size > maxBytes) {
+      setError(kind === 'video' ? 'Video is too large. Please use a file under 40 MB.' : 'Image is too large. Please use a file under 15 MB.')
       if (inputRef.current) inputRef.current.value = ''
       return
     }
 
     setUploading(true)
     setError('')
-    setStatus('Optimizing…')
+    setStatus(kind === 'video' ? 'Uploading…' : 'Optimizing…')
 
     try {
-      const uploadFile = await prepareUploadFile(file)
+      const uploadFile = kind === 'video' ? file : await prepareUploadFile(file)
       setStatus('Uploading…')
 
       const fd = new FormData()
@@ -112,8 +114,12 @@ export function ImageUploader({ value, onChange, folder = 'products', label = 'P
       <label className="block text-sm font-medium text-gray-700 mb-2">{label}</label>
 
       {value ? (
-        <div className="relative w-32 h-32 mb-3 rounded-lg overflow-hidden border border-gray-200 group">
-          <img src={value} alt="preview" className="w-full h-full object-cover" />
+        <div className={`relative mb-3 rounded-lg overflow-hidden border border-gray-200 group ${kind === 'video' ? 'w-full max-w-sm aspect-video' : 'w-32 h-32'}`}>
+          {kind === 'video' ? (
+            <video src={value} className="w-full h-full object-cover" muted playsInline />
+          ) : (
+            <img src={value} alt="preview" className="w-full h-full object-cover" />
+          )}
           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
             <button
               type="button"
@@ -133,7 +139,7 @@ export function ImageUploader({ value, onChange, folder = 'products', label = 'P
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
               d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
           </svg>
-          <span className="text-xs text-gray-400">Upload image</span>
+          <span className="text-xs text-gray-400">{kind === 'video' ? 'Upload video' : 'Upload image'}</span>
         </div>
       )}
 
@@ -167,7 +173,7 @@ export function ImageUploader({ value, onChange, folder = 'products', label = 'P
         )}
       </div>
 
-      {!uploading && (
+      {!uploading && kind === 'image' && (
         <p className="mt-1.5 text-xs text-gray-400">
           Large images are auto-resized for faster upload.
         </p>
@@ -178,7 +184,7 @@ export function ImageUploader({ value, onChange, folder = 'products', label = 'P
       <input
         ref={inputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
+        accept={kind === 'video' ? 'video/mp4,video/webm' : 'image/jpeg,image/png,image/webp,image/gif'}
         className="hidden"
         onChange={handleFile}
       />
